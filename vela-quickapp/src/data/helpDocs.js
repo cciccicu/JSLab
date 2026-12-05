@@ -11,215 +11,199 @@ function directory(id, title, summary, items) {
 }
 
 const START = [
-  document('guide-home', '认识首页', '找到脚本、市场、云空间和设置', '首页显示保存在这台设备上的脚本。点一下文件可以选中它，再点同一文件可以取消选择。底部按钮会随选择状态变化。', [
-    method('home-browse', '没有选中文件时', '底部从左到右是 JS 市场、云空间和新建脚本。右上角的更多按钮进入设置。'),
-    method('home-selected', '选中文件以后', '底部从左到右是运行、上传到云空间、编辑和删除。直接运行会使用已经保存的文件内容。'),
-    method('home-offline', '离线也能使用', '新建、编辑和运行本地脚本不需要云账户。脚本自己使用网络或设备功能时，需要满足对应条件。')
+  document('guide-home', '认识首页', '脚本列表、底部入口与设置', '首页显示保存在本机的本地脚本。点一下选中，再点一次取消选中，底部按钮会随选中状态切换。', [
+    method('home-browse', '未选中文件时', '底部从左到右依次是：JS 市场、云空间、新建脚本。点右上角更多按钮进入设置。'),
+    method('home-selected', '选中文件后', '底部从左到右依次是：运行、上传到云空间、编辑、删除。直接点运行会执行上次保存的代码。'),
+    method('home-offline', '离线也能用', '本地新建、编辑和运行脚本完全不需要登录或激活云空间。')
   ]),
-  document('guide-start', '新建、保存与运行', '从创建脚本到查看结果', '在首页选择“新建脚本”，输入文件名并选择模板。文件名没有 .js 后缀时会自动补上；创建完成后会打开编辑器。', [
-    method('start-editor', '编辑代码', '点击代码区域开始编辑。右上角菜单有 AI 生成、另存为、编辑器设置、帮助，以及当前脚本的清除数据和清除配置。返回时，如果有未保存的修改，可以选择保存、放弃或继续编辑。'),
-    method('start-run', '运行当前代码', '收起键盘后，点击编辑器底部的运行按钮。运行会使用当前编辑的内容，但不会自动保存；要保留修改，请点击保存按钮。'),
-    method('start-console', '输出日志', '用 console.log 查看计算结果或排查问题。只需要日志的脚本无需创建界面。', "console.log('Hello, JSLab!')"),
-    method('start-ui', '显示界面', '任何脚本都可以调用 ui.render 显示界面，也可以同时输出日志。', "console.log('已启动')\nui.render([ui.heading('Hello')])")
+  document('guide-start', '新建与运行', '从创建脚本到看到结果', '首页未选中文件时点右下角“新建脚本”，填好文件名并选模板（没写 .js 会自动补上），随后进入编辑器。', [
+    method('start-editor', '编辑与保存', '点代码区域调出输入法，收起键盘后可点底部“保存”或“运行”。点运行不会自动保存，改完记得点保存。'),
+    method('start-console', '打印日志', '只需要看结果或排错时，用 console.log() 输出到日志页即可，不用画界面。', "console.log('你好，JSLab!')"),
+    method('start-ui', '显示界面', '调用 ui.render() 就能在屏幕上显示文字和按钮，也可以同时打印日志。', "console.log('已启动')\nui.render([ui.heading('Hello')])")
   ]),
-  document('guide-runtime', '查看界面与日志', '切换视图、返回和重新运行', '界面和日志属于同一次运行。切换视图或从对话框返回时，脚本不会从头执行。', [
-    method('runtime-views', '切换界面与日志', '在界面按返回会看到日志；如果脚本已经显示过界面，点击日志区域可回到界面。在日志页按返回会离开运行页。脚本也可调用 ui.show() 或 ui.hide()。'),
-    method('runtime-reload', '重新运行或退出', '点击右上角的重载按钮，或调用 script.reload()，可以重新运行这次打开时的代码。script.exit() 会离开运行页。', 'script.reload()')
+  document('guide-runtime', '界面与日志', '切视图、重载与退出', '界面页和日志页属于同一次运行，来回切换不会让脚本重新开始。', [
+    method('runtime-views', '来回切换', '在界面页按返回会切到日志页；轻点日志区域又能回到界面。在日志页再按一次返回才会退出运行。'),
+    method('runtime-reload', '重新运行与退出', '点右上角重载按钮或调用 script.reload()，会用本次打开的代码重新运行；script.exit() 直接离开运行页。', 'script.reload()')
   ])
 ];
+
 const WATCH_GUIDE = [
-  document('guide-files', '管理本地脚本', '选择、另存为、删除和备份', '本地脚本保存在当前设备。云空间文件和市场作品是另外的副本，不会随着本地编辑自动变化。', [
-    method('files-copy', '另存为一份副本', '打开脚本编辑器，点右上角菜单，选择“另存为”，输入新的文件名。修改重要脚本前可以先留一份副本。'),
-    method('files-backup', '备份与传输', '选中文件后上传到云空间，或使用 AstroBox 插件、Android 同步器下载到手机。同步器还可重命名文件；重命名会迁移该脚本的数据和配置。'),
-    method('files-remove', '删除脚本', '首页选中文件，点击删除并确认。删除时会同时清除这个脚本的数据和配置；需要保留时请先备份。'),
-    method('files-large', '打开较大的脚本', '超过 48 KiB 时，在提醒中选择“继续编辑”即可打开。较大的文件也可以在手机或电脑上编辑，再传回设备运行。')
+  document('guide-files', '管理本地脚本', '备份、另存为与删除', '本地脚本只存在当前手环上，和云空间、JS 市场里的文件互相独立，不会自动同步。', [
+    method('files-copy', '另存为副本', '在编辑器右上角菜单选“另存为”，输入新文件名即可留一份备份。新文件拥有独立的数据和配置。'),
+    method('files-backup', '备份与重命名', '可上传到云空间，或用 Android 同步器、AstroBox 插件导出到手机和电脑。重命名需在同步器里完成，会自动迁移脚本数据。'),
+    method('files-remove', '删除脚本', '首页选中文件后点删除并确认。删除会同时清空该脚本的数据和配置，重要脚本请先备份。')
   ]),
-  document('guide-editor', '编辑器与设置', '输入代码、调整显示和清除记录', '点击代码区域打开输入法。返回操作会先收起键盘或光标控制，再处理是否离开编辑器。', [
-    method('editor-save', '保存与运行', '收起键盘后使用底部保存、运行按钮。运行不会自动保存；退出时可选择保存、不保存或继续编辑。'),
-    method('editor-style', '字号与语法高亮', '在“设置 > 编辑器设置”调整字号。进入“语法高亮”可选择开关、字符阈值、行数阈值和配色。阈值只影响彩色代码显示，不限制脚本长度。'),
-    method('editor-font', '字体入口', '当前字体更换尚未开放，入口显示“即将上线”。字号设置可以正常使用。'),
-    method('editor-reset', '清除数据或配置', '编辑器右上角菜单可分别清除当前脚本的数据和配置，确认后生效。这个操作不会删除或改写脚本代码。')
+  document('guide-editor', '编辑器与设置', '字号、高亮、大文件与清数据', '点代码区打开输入法；按返回会先收起键盘或光标控制，再询问是否离开编辑器。', [
+    method('editor-style', '字号与语法高亮', '在“设置 > 编辑器设置”可调字号；进入“语法高亮”可开关着色、换配色或调整阈值。阈值只控制着色范围，不限制脚本长度。'),
+    method('editor-large', '编辑较大脚本', '打开超过 48 KiB 的脚本时会弹窗提醒，点“继续编辑”即可打开。长代码建议在手机或电脑上改好再传回手环。'),
+    method('editor-reset', '清除数据或配置', '编辑器右上角菜单可分别清空当前脚本的 script.data 和 script.config，确认后生效，不会改动代码。')
   ]),
-  document('guide-troubleshooting', '遇到问题时', '先确认保存、连接和设备支持', '先查看页面提示；脚本运行出错时，从界面返回到日志页阅读错误信息。', [
-    method('trouble-save', '修改没有保留下来', '运行和保存是两件事。先保存，再离开编辑器；从另一端传来的文件还需要主动上传或下载。'),
-    method('trouble-network', '云端或市场无法连接', '到“设置 > 传输方式”检查当前选择。使用网络桥接时，保持配套端打开且设备连接正常。社区版还需检查“云账户”中的服务器。'),
-    method('trouble-pair', '配对或授权异常', '配对码过期后重新生成。网页确认后，还要等设备显示配对完成。设备授权被撤销时需要重新配对。'),
-    method('trouble-display', '界面卡顿或设备功能不可用', '减少一次显示的内容和刷新频率。不同型号支持的设备功能不同；查看“设备接口参考”的调用说明，处理不支持或调用失败的情况。')
+  document('guide-troubleshooting', '常见问题排查', '没保存、连不上网或报错', '脚本报错时，先从界面按返回看日志页的红字提示。', [
+    method('trouble-save', '改了代码但还是旧的', '运行不会自动保存，编辑器里改完要点保存；网页或同步器改完后，需要主动下载或保存到设备。'),
+    method('trouble-network', '云端或市场连不上', '到“设置 > 传输方式”核对直连或网络桥接。用桥接时要保持手机配套端开着且已连接；社区版还需核对服务器地址。'),
+    method('trouble-pair', '配对或授权失败', '配对码过期重新生成即可。网页点确认后，要等手环显示“配对成功”再离开；撤销授权或换服后需重新配对。'),
+    method('trouble-api', '接口或组件不可用', '部分新组件需要更新设备端，硬件接口因型号而异。调用系统接口前先用 script.canUse() 检查，并写好 fail 回调。')
   ])
 ];
-const SCRIPT_API = [
-  document('api-script-core', '脚本基础与运行控制', '脚本信息、异步操作与退出', '脚本可直接使用 console、ui、dialog、script 和 system，不需要导入，也不用编写页面模板。脚本中不使用 import 或 require。', [
-    method('script-info', 'script.name', '读取当前脚本的文件名。', 'console.log(script.name)'),
-    method('script-capability', 'script.canUse(capability)', '检查设备是否支持某项系统功能。', "if (script.canUse('@system.sensor.subscribeAccelerometer')) {\n  console.log('支持加速度计')\n}"),
-    method('script-locale', 'script.locale()', '读取设备的语言和地区信息。', 'console.log(script.locale())'),
-    method('script-reload', 'script.reload()', '重新运行这次打开时的代码，包括从编辑器运行时尚未保存的修改。', 'script.reload()'),
-    method('script-exit', 'script.exit()', '离开运行页。脚本启动的录音、传感器监听等任务，应在不再使用时主动停止。', 'script.exit()'),
-    method('script-toast', 'script.toast(message, duration)', '在屏幕上显示短暂提示；可设置 1500 至 10000 毫秒。', "script.toast('已保存')")
-  ], '使用 await 时，把异步代码放进 async function main()，并在脚本末尾写 return main()。'),
-  document('api-console', '输出与查看日志', '使用 console 检查程序', '日志页显示脚本的输出。切换到界面后，日志仍会保留；日志不会自动保存为文件。', [
-    method('console-output', 'log / info / warn / error', '按对应级别输出日志，可以传入多个值。输出后继续执行脚本。', "console.log('结果', 42)"),
-    method('console-clear', 'console.clear()', '清空本次运行的日志。', 'console.clear()')
-  ], '日志最多保留最近 64 条。记录较多时，最早的内容会被移除。'),
-  document('api-script-data', '保存脚本数据', 'script.data 与 script.config', '用 script.data 保存脚本产生的数据，用 script.config 保存设置。两者的用法相同，数据分别保存；不同文件名的脚本也互不共用。', [
-    method('script-store-get', 'get(key, fallback)', '读取一个值；没有保存过时返回给定的默认值。', "script.data.get('count', 0).then(value => console.log(value))"),
-    method('script-store-set', 'set(key, value)', '保存字符串、数字、布尔值或可序列化的对象。', "script.config.set('unit', 'metric')"),
-    method('script-store-manage', 'delete / clear / all', '删除一个键、清空全部数据，或读取全部内容。', "script.data.delete('count')")
-  ], '这些方法返回 Promise。单个值和 data/config 存储区不设固定字节上限，实际容量受设备内存和可用存储空间影响。编辑器菜单可以分别清除当前脚本的数据或配置；重命名脚本时两者会迁移，删除脚本时会一并删除。'),
-  document('api-dialog', '对话框', '提示、确认、输入和选择', 'dialog 的方法会在用户完成操作后返回结果。先检查 result.action，再使用 result.value；按返回或取消时，action 为 cancel。', [
-    method('dialog-alert', 'dialog.alert', '显示一条消息和确认按钮。', "dialog.alert({ title: '完成', message: '已保存' })"),
-    method('dialog-confirm', 'dialog.confirm', '让用户确认操作。设置 secondaryText 可以增加第三个选择，并通过 action 区分结果。', "return dialog.confirm({ title: '保存修改？', confirmText: '保存', secondaryText: '不保存' })\n  .then(result => console.log(result.action))"),
-    method('dialog-text', 'dialog.text', '输入文字。可设置初始值 value、提示文字 placeholder、是否必填 required，以及长度和输入语言。', "return dialog.text({ title: '名称', maxLength: 100 })\n  .then(result => {\n    if (result.action === 'confirm') console.log(result.value)\n  })"),
-    method('dialog-number', 'dialog.number', '输入整数或小数。可用 min、max 限制范围，用 decimals 设置小数位数；0 表示只输入整数。', "dialog.number({ title: '温度', value: -2.5, min: -20, max: 50, decimals: 1 })"),
-    method('dialog-select', 'dialog.select', '从 items 中选择。每项可设置 label、value、description 和 disabled；设置 multiple: true 可多选。', "dialog.select({ items: [\n  { label: '工具', value: 'tool' },\n  { label: '游戏', value: 'game' }\n] })")
-  ], '同一时间只能打开一个对话框。文字输入默认最多 64 字，选择列表最多 100 项；取消时的 value 为 null，空字符串和数字 0 则可能是有效输入。')
+
+const CLOUD = document('guide-cloud', '云账户与云空间', '配对、激活与上传下载', '云空间用来在网页和手环之间存脚本、传脚本。本地写脚本不需要配对或激活。', [
+  method('cloud-pair', '配对设备', '进入“设置 > 云账户”，点击“生成配对二维码”，手机扫码登录并确认，也可以在网页“设备管理”输入 8 位配对码。等手环提示成功即完成。'),
+  method('cloud-activate', '激活与余额', '在网页云空间的“充值与激活”兑换激活码，回手环云账户页刷新即可看到状态和余额。逛市场、下载和已配对设备的发布不需要激活。'),
+  method('cloud-files', '上传与下载', '首页选中脚本点底部上传可传到云端；点首页云朵进云空间可下载到本地。两边不会自动同步，覆盖前先确认保留哪份。'),
+  method('cloud-server', '社区版切换服务器', '社区版可在首次联网或“设置 > 云账户”选择官方或第三方服务器。换服后需重新配对，文件和额度不跨服迁移。')
+]);
+
+const COMPANION_GUIDE = document('guide-sync', '手机与 AstroBox 同步', '大屏写代码、管数据与网络桥接', 'Android 同步器和 AstroBox 的 JSLab Sync 插件可以直接读写手环上的脚本，不需要激活云空间。', [
+  method('sync-connect', '建立连接', '先在小米运动健康或 AstroBox 里连上手环，再打开 JSLab 与配套端。连不上时保持手环 JSLab 在前台，点配套端的重试或刷新。'),
+  method('sync-files', '编辑与备份', '在配套端打开、修改或导入脚本后，点保存写回设备。导出可留备份，重命名会自动带上脚本数据。'),
+  method('sync-storage', '编辑脚本数据', '新版同步器支持直接查看、编辑和导出 JSON 格式的 script.data 与 script.config。若提示数据已变化，先导出修改再重新读取合并。'),
+  method('sync-network', '网络桥接', '在“设置 > 传输方式”可选 fetch 直连或 JSLabSync 网络桥接。开启桥接后，JSLab 云服务和脚本里的普通 system.http 请求都会经配套端转发。')
+]);
+
+const AI_GUIDE = document('guide-ai', 'AI 生成与改写', '用中文描述需求生成脚本', '需先配对设备、在网页激活 AI 并保证额度充足，然后在编辑器右上角菜单选“AI 生成”。', [
+  method('ai-mode', '新建与改写', '“新建”按需求从头写；“改写”会带上当前编辑器里的代码一起修改。结果会直接填入编辑器，动手前记得保存原代码。'),
+  method('ai-prompt', '怎么描述更准', '说清用途、有哪些按钮、界面显示什么、要不要存数据或联网。例如：做一个离线喝水计数器，有加一杯和清零按钮，关闭后记住次数。'),
+  method('ai-review', '检查后再保存', '生成完先看一遍代码并实际运行测试，没问题再点保存。费用按用量从 JSLab 额度扣除。')
+]);
+
+const MARKET_GUIDE = document('guide-market', 'JS 市场', '下载、点赞与发布作品', '浏览和下载市场脚本无需登录或激活；点赞和发布需要手环先完成设备配对。', [
+  method('market-download', '下载作品', '点进作品查看说明和代码，确认文件名后下载到本地，再去首页运行。本地已有同名文件会先询问是否覆盖。'),
+  method('market-like', '点赞与收藏', '配对后可在详情页右上角点赞，再点一次取消。网页和手环共用同一账号的点赞状态。'),
+  method('market-publish', '发布本地脚本', '打开市场点右上角上传，选本地脚本、填名称说明和适配设备即可提交审核，无需先传云空间。审核通过后公开。'),
+  method('market-update', '更新或撤下', '市场存的是独立副本。改本地或云文件不会更新市场，需到网页“我的发布”里修改重提或删除条目。')
+]);
+
+const EXPORT_GUIDE = document('guide-rpk', '导出独立应用', '在网页把脚本打包为 RPK', '独立应用可直接从手环应用列表启动，不用先装或打开 JSLab。打包在网页云空间完成，需要已激活且额度充足。', [
+  method('rpk-prepare', '准备代码', '先在手环测通脚本，再把最终代码上传到云空间，或在网页“打包脚本”里直接粘贴。'),
+  method('rpk-export', '填写信息并导出', '在网页选择目标设备，填应用名、包名、版本和作者，按需设图标和签名，打包后下载 .rpk 安装即可。'),
+  method('rpk-sign', '保管签名与数据', '首次在线生成的签名 ZIP 请务必下载保存，以后更新同一应用要继续用它。独立应用的数据和 JSLab 互不互通。')
+]);
+
+const SCRIPT_CORE = [
+  document('api-script-core', '脚本基础与日志', '内置对象、异步写法、日志与控制', '脚本无需 import 或 require，内置了 console、script、dialog、ui、system 五个对象，直接使用即可。', [
+    method('script-async', '异步写法', '需要等待对话框或存储结果时，把代码放进 async function main()，并在末尾写 return main()。', "async function main() {\n  const n = await script.data.get('n', 0)\n  console.log(n)\n}\nreturn main()"),
+    method('console-output', 'console 打印与清空', 'log / info / warn / error 按级别输出到日志页，console.clear() 清空日志（最多保留最近 64 条）。', "console.log('结果', 42)"),
+    method('script-info', 'script.name 与 locale()', 'script.name 返回当前文件名；script.locale() 返回设备的语言和地区。', 'console.log(script.name, script.locale())'),
+    method('script-capability', 'script.canUse(能力名)', '检查当前手环是否支持某项系统接口，参数填小米原始接口名。', "if (script.canUse('@system.battery.getStatus')) {\n  console.log('支持读电量')\n}"),
+    method('script-toast', 'script.toast(文字, 时长)', '底部弹出简短提示，时长可选 1500 至 10000 毫秒。', "script.toast('已保存')"),
+    method('script-control', 'reload() 与 exit()', 'script.reload() 重新运行本次代码；script.exit() 离开运行页。退出前记得停掉传感器、音频等任务。', 'script.exit()')
+  ]),
+  document('api-script-data', '保存数据与设置', 'script.data 与 script.config', '普通变量退出就清空；用 script.data 存记录，用 script.config 存偏好设置。这些方法都是异步的，需放在 async 函数里配合 await 使用。', [
+    method('script-store-get', 'get(key, 默认值)', '读取已保存的值，还没存过时返回默认值。', "async function main() {\n  const n = await script.data.get('count', 0)\n  console.log(n)\n}\nreturn main()"),
+    method('script-store-set', 'set(key, 值)', '保存文字、数字、布尔值、数组或普通对象（写在 async 函数内）。', "await script.config.set('unit', 'metric')"),
+    method('script-store-manage', 'delete / clear / all', '删除单项、清空全部，或一次读出所有键值（写在 async 函数内）。', "await script.data.delete('count')")
+  ], '数据按脚本文件名独立保存。编辑器菜单可分别清除数据和配置；删脚本会一并清空它们。'),
+  document('api-dialog', '对话框与用户输入', '提示、确认、输入与选择', '对话框会等用户点完按钮再返回 { action, value }，需放在 async 函数里用 await 调用。先判断 action === "confirm"，不要直接判 value，免得 0 或空串被当成取消。', [
+    method('dialog-alert', 'dialog.alert', '弹出提示信息和确认按钮。', "async function main() {\n  await dialog.alert({ title: '完成', message: '已保存' })\n}\nreturn main()"),
+    method('dialog-confirm', 'dialog.confirm', '确认框；传 secondaryText 可增加第三个按钮（返回 action: "secondary"）。', "const r = await dialog.confirm({ title: '确认清零？' })\nif (r.action === 'confirm') console.log('已清零')"),
+    method('dialog-text', 'dialog.text', '输入文字，可设初始值 value、placeholder、required、maxLength（默认 64）。', "const r = await dialog.text({ title: '名字', required: true })\nif (r.action === 'confirm') console.log(r.value)"),
+    method('dialog-number', 'dialog.number', '输入数字，可用 min、max 限范围，decimals 设小数位（0 为整数）。', "await dialog.number({ title: '温度', min: -20, max: 50, decimals: 1 })"),
+    method('dialog-select', 'dialog.select', '单选或多选列表（最多 100 项），加 multiple: true 可多选。', "await dialog.select({ items: [\n  { label: '5 分钟', value: 5 },\n  { label: '10 分钟', value: 10 }\n] })")
+  ], '以上后四段代码需写在 async function main() 内。同一时间只能开一个对话框；取消时 action 为 cancel、value 为 null。')
 ];
 
 const UI_API = [
-  document('api-ui-runtime', '显示与更新界面', '显示界面和更新数据', '调用 ui.render 后，脚本就能显示自己的界面。变化的数据可以放在 ui.signal 中，界面会随之更新。', [
-    method('ui-render', 'ui.render(view | factory)', '显示一个组件、一组组件，或根据当前状态生成界面的函数。', "const count = ui.signal(0)\nui.render(() => [\n  ui.text('当前：' + count.get(), { lines: 1 }),\n  ui.button('增加', () => count.update(n => n + 1), { id: 'add' })\n])"),
-    method('ui-signal', 'ui.signal(initial)', '用 get 读取，用 set 或 update 修改。对象内容变化时，请返回新对象。', "const state = ui.signal({ count: 0 })\nstate.update(old => ({ count: old.count + 1 }))"),
-    method('ui-refresh', 'ui.refresh()', '手动请求更新界面。连续修改多次状态时，会合并更新。', 'ui.refresh()'),
-    method('ui-page', '标题、顶栏和滚动', '用 setTitle 设置标题，showHeader 控制顶栏；scrollTo、scrollTop 和 scrollBottom 可移动页面。', "ui.setTitle('设置')\nui.showHeader(false)\nui.scrollTop()")
-  ], '生成界面的函数只负责返回组件。网络请求、计时器和状态修改请放在函数外或按钮回调中。'),
-  document('api-ui-layout', '排列界面内容', '横排、竖排与自由定位', '用 row 横向排列，用 column 纵向排列。需要把按钮放在指定位置时，可用 stack 和 x、y。下面的布局示例可放在 ui.render 中使用。', [
-    method('ui-row', 'ui.row(children, options)', '横向排列组件。没有指定宽度的子项默认平分剩余空间。', "ui.row([\n  ui.text('左', { width: 100, lines: 1 }),\n  ui.text('右', { lines: 1 })\n], { gap: 8 })"),
-    method('ui-column', 'ui.column(children, options)', '纵向排列组件。可设置间距、内边距、背景色和圆角。', "ui.column([\n  ui.heading('标题'),\n  ui.text('内容')\n], { gap: 8, padding: 12, background: '#262626', radius: 24 })"),
-    method('ui-stack', 'ui.stack(children, options)', '让组件叠放，并用 x、y 指定位置。靠后的组件会盖在前面的组件上。', "ui.stack([\n  ui.button('左', () => {}, { id: 'left', x: 0, y: 20, width: 90 }),\n  ui.button('右', () => {}, { id: 'right', x: 220, y: 20, width: 90 })\n], { height: 80 })"),
-    method('ui-size', 'width / height / gap / padding', 'width 可用像素或百分比；height、gap 和 padding 使用像素。background 设置背景色，radius 设置圆角。', "ui.text('半宽文字', { width: '50%', lines: 1 })"),
-    method('ui-align', 'align / justify / flex', 'align 控制横向或纵向对齐；justify 分配多余空间；row 子项可用 flex 指定宽度比例。', "ui.row([\n  ui.text('1', { flex: 1, lines: 1 }),\n  ui.text('2', { flex: 2, lines: 1 })\n])")
-  ], 'row 不会自动换行。文字或按钮需要固定高度时，可设置 height；内容超出高度可能被裁剪。样式请写在组件的 options 中。'),
-  document('api-ui-components', '界面组件与颜色', '文字、按钮和二维码等', '组件的颜色和尺寸通过 options 设置。需要响应点击时，给按钮传入回调函数。下面的组件示例可放在 ui.render 中使用。', [
-    method('ui-width', 'ui.getWidth()', '同步返回扣除屏幕安全边距后的根内容宽度：Pro 324px，RW 372px。嵌套布局还需扣除父容器的内边距和间距。兼容旧客户端时先检查方法是否存在。', "const width = typeof ui.getWidth === 'function' ? ui.getWidth() : 324;"),
-    method('ui-text', 'heading / text', '显示标题或正文。可设置 size、color、bold、align、lines 和 lineHeight。', "ui.text('正文', { color: '#ffffff', lines: 2 })"),
-    method('ui-action', 'button / buttonRow', '创建单个按钮或一排按钮。background 设置底色，color 设置文字色；disabled: true 可禁用按钮。', "ui.button('保存', () => script.toast('已保存'), {\n  id: 'save', background: '#0d6eff', color: '#fff'\n})"),
-    method('ui-input', 'switch / slider', '创建开关或滑块。回调会收到新值；可用 accent、trackColor、thumbColor 调整颜色。', "ui.switch('启用', true, value => {\n  console.log('当前状态', value)\n}, { id: 'enabled' })"),
-    method('ui-display', 'progress / grid', 'progress 显示进度；grid 以 2 至 4 列展示信息，格子不能直接点击。', "ui.progress('下载', 68, { accent: '#0d6eff' })\nui.grid([{ text: 'A' }, { text: 'B' }], { columns: 2 })"),
-    method('ui-qr', 'ui.qrcode(value, options)', '显示二维码。size 可设为 96 至 288 像素；建议使用短网址并保持黑白对比。', "ui.qrcode('https://ccicc.icu', { size: 180 })"),
-    method('ui-layout', 'divider / spacer', '添加分隔线或留出纵向空白。', "ui.divider({ color: '#666666' })\nui.spacer(16)")
-  ], '交互组件建议设置唯一且稳定的 id。组件数量、布局层数和二维码数量没有额外上限。手环性能参考值为约 40 个组件、160 个绘制节点、4 层布局、2 个二维码；较大的界面建议分批显示并降低更新频率。'),
-  document('api-ui-images', '显示图片', '图片地址与 Base64 小图标', '用 ui.image 显示图片。下面的完整示例会显示一个橙色小方块，可以直接作为脚本运行，无需准备图片文件。', [
-    method('ui-image', 'ui.image(source, options)', 'Base64 把图片编码写在脚本里，适合小图标。这里用 format 指定 PNG 格式，用 width 和 height 设置显示尺寸。', "const png =\n  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' +\n  'CAYAAAAfFcSJAAAADUlEQVR4AWP438DwHwAGgAJ/' +\n  '4jyYEwAAAABJRU5ErkJggg=='\nui.render(ui.image(png, {\n  format: 'png', width: 32, height: 32\n}))"),
-    method('ui-image-source', '使用自己的图片', '已有图片时，把 source 换成本地文件地址或网络地址。直接传地址不需要 format；本地文件要先准备好。'),
-    method('ui-image-base64', 'Base64 与格式', '完整图片数据地址以 data:image/png;base64, 或 data:image/jpeg;base64, 开头，已包含格式。只有编码内容时，设置 format 为 png、jpg 或 jpeg。', '', 'Base64 图片目前支持 PNG/JPG。加载完成后自动更新界面，相同内容会复用缓存。'),
-    method('ui-image-size', '设置大小与缩放', 'width 支持像素或百分比，height 使用像素。省略 width 时填满父容器；省略 height 时预留正方形。小图标建议明确设置宽高。', '', 'fit 默认 contain，完整显示；cover 铺满并裁剪；none 不缩放；scale-down 只缩小。')
+  document('api-ui-runtime', '界面入门与状态更新', '显示界面、signal 刷新与顶栏', '把组件数组传给 ui.render() 就能画界面；把会变化的数据放进 ui.signal()，界面会自动更新。', [
+    method('ui-render', 'ui.render(组件 | 函数)', '传组件数组显示静态页；传 () => [...] 函数，数据变化时自动重画。', "const count = ui.signal(0)\nui.render(() => [\n  ui.text('次数：' + count.get(), { lines: 1 }),\n  ui.button('加一', () => count.update(n => n + 1))\n])"),
+    method('ui-signal', 'ui.signal(初始值)', 'get() 读取，set() 或 update() 修改。如果存的是对象，更新时要返回新对象才会触发刷新。', "const s = ui.signal({ n: 0 })\ns.update(old => ({ n: old.n + 1 }))"),
+    method('ui-refresh', 'ui.refresh()', '改了普通变量而不是 signal 时，手动调用它刷新界面。', 'ui.refresh()'),
+    method('ui-page', '顶栏、日志与滚动', 'setTitle 改标题，showHeader(false) 隐藏顶栏，hide/show 切日志，scrollTop/scrollBottom/scrollTo 控制滚动。', "ui.setTitle('设置')\nui.showHeader(false)")
+  ], '渲染函数 () => [...] 里只负责返回组件，不要在里面改 signal、发网络请求或开定时器。'),
+  document('api-ui-layout', '页面布局与屏幕适配', '竖排、横排、叠放与屏幕宽度', '用 column 竖排、row 横排，需要精确坐标叠放时用 stack。', [
+    method('ui-column', 'ui.column(子项, 选项)', '从上到下排列，可设 gap、padding、background 和 radius 做卡片。', "ui.column([\n  ui.heading('标题'),\n  ui.text('内容')\n], { gap: 8, padding: 12, background: '#24262a', radius: 16 })"),
+    method('ui-row', 'ui.row(子项, 选项)', '从左到右排列，不会自动换行。想平分宽度请省略 width，或用 flex 设比例。', "ui.row([\n  ui.button('1 份', () => {}, { flex: 1 }),\n  ui.button('2 份', () => {}, { flex: 2 })\n], { gap: 8 })"),
+    method('ui-stack', 'ui.stack(子项, 选项)', '用 x、y 相对容器左上角自由定位，靠后的组件会盖在前面的上面。', "ui.stack([\n  ui.text('进度', { width: 180, lines: 1 }),\n  ui.text('3/7', { x: 190, y: 0, width: 80, lines: 1 })\n], { height: 48 })"),
+    method('ui-width', 'ui.getWidth() 适配屏幕', '返回扣除安全边距后的内容宽（Pro 324px，RW 372px）。嵌套容器需再减去父级 padding 和 gap。', 'const w = ui.getWidth()')
+  ], '横排两项不要各写 width: "50%" 再加 gap，会超宽；直接省略 width 或用 flex。'),
+  document('api-ui-controls', '文字、按钮与输入控件', 'heading、button、switch 与 slider', '颜色和尺寸都写在组件最后一个参数 options 里。需要增删或重排的组件，建议设全页唯一的 id。', [
+    method('ui-text', 'heading / text', '标题与正文。常用 size（16–36）、color、bold、align、lines（超出自动省略）。', "ui.text('正文', { size: 20, color: '#ffffff', lines: 2 })"),
+    method('ui-button', 'button / buttonRow', '按钮支持 tone（primary/neutral/danger）、background、color、disabled；buttonRow 可横排一组短按钮。', "ui.button('保存', () => script.toast('已保存'), {\n  id: 'save', tone: 'primary'\n})"),
+    method('ui-switch', 'ui.switch(标题, 状态, 回调)', '开关回调收到 true/false，可设 detail、accent、thumbColor。建议独占一行。', "ui.switch('提醒', true, v => console.log(v), { id: 'sw' })"),
+    method('ui-slider', 'ui.slider(标题, 值, 回调)', '滑块回调收到数字，可设 min、max、step、accent、trackColor。建议独占一行。', "ui.slider('目标', 50, v => console.log(v), {\n  id: 'sl', min: 10, max: 100, step: 10\n})")
   ]),
-  document('api-ui-canvas', '绘制画布', '创建、绘图、提交与像素操作', '用 ui.canvas 绘制简单图形，再把画布放入界面。下面的代码块都是完整脚本，可以单独运行。', [
-    method('ui-canvas', '创建并显示画布', '在渲染函数外创建一次。绘图先保存在内存中；等待 submit 成功，再调用 ui.refresh 显示。', "const canvas = ui.canvas({\n  pixelWidth: 160, pixelHeight: 96,\n  width: '100%'\n})\nui.render(canvas)\ncanvas.clear('#181818')\ncanvas.rect(20, 20, 80, 50, { color: '#ff6600' })\nreturn canvas.submit().then(() => ui.refresh())"),
-    method('ui-canvas-shapes', 'clear / rect / circle / line', 'clear 清屏；rect 依次传入 x、y、宽、高；circle 传入圆心 x、y、半径；line 传入两端的 x、y。坐标从左上角开始。', '', '形状最后可传 color、lineWidth；rect/circle 的 fill 默认 true，设为 false 只画边框。'),
-    method('ui-canvas-submit', 'canvas.submit()', '绘图后等待提交完成，再刷新界面。未提交的像素不会显示；提交失败时保留上一幅画面。', '', '提交成功表示图片已写入，还需要原生组件加载显示。建议按需绘制，避免频繁提交。'),
-    method('ui-canvas-size', '像素尺寸与显示尺寸', 'pixelWidth/pixelHeight 决定绘图分辨率，创建后只读，建议从 160×96 开始。width/height 控制显示大小，省略 height 时等比例缩放。', '', '显示 width 支持百分比。放大显示不会增加像素数量。'),
-    method('ui-canvas-layout', '调整布局', '直接修改画布的布局属性，再调用 ui.refresh。可用 id、width、height、background、radius、x/y、flex 和 fit。', '', 'id 必须全页唯一，x/y 只在 stack 中生效。background/radius 只改变外观，fit 用法与图片相同。'),
-    method('ui-canvas-reuse', '复用同一画布', '把同一个 canvas 放入渲染函数并反复使用。像素内容与原实例关联，展开、Object.assign 或 JSON 复制得到的普通对象会触发“Canvas 实例无效”错误。'),
-    method('ui-canvas-pixel', 'canvas.setPixel / getPixel', 'setPixel 写入一个像素，可用颜色字符串或 [r,g,b,a] 数组。getPixel 读出的数组可以直接写入另一个位置。', "const canvas = ui.canvas({\n  pixelWidth: 16, pixelHeight: 16, width: 160\n})\ncanvas.setPixel(4, 4, [255, 128, 0, 255])\ncanvas.setPixel(5, 4, canvas.getPixel(4, 4))\nui.render(canvas)\nreturn canvas.submit().then(() => ui.refresh())", '数组恰好四项，均为 0–255 整数；第四项是透明度，255 表示不透明。之后修改数组不会自动改变画布。'),
-    method('ui-canvas-colors', '颜色与输入错误', '只有 setPixel 接受数组。其他绘图方法使用 #RGB、#RRGGBB、rgb() 或 rgba() 颜色字符串；rgba() 的透明度仍为 0–1。', '', '绘图颜色或 RGBA 数组无效时抛错并保留原像素；组件外观颜色无效时使用默认值。越界绘图会裁剪，越界读取像素会报错。')
-  ], '旧脚本省略两个 pixel 参数时，width/height 仍同时定义像素与显示尺寸，并保持只读；width 默认使用根内容宽。新脚本建议分别设置像素尺寸和显示尺寸。')
+  document('api-ui-display', '进度、网格、二维码与事件', '展示组件与点击、长按、触摸', '用来展示进度、多列卡片、二维码，或给普通组件绑定触摸交互。', [
+    method('ui-progress-grid', 'progress / grid', 'progress 传 0–100 百分比；grid 支持 2–4 列，可设 cellHeight 和 gap。', "ui.progress('下载', 68, { accent: '#0d6eff' })\nui.grid([{ text: 'A' }, { text: 'B' }], { columns: 2 })"),
+    method('ui-qr-divider', 'qrcode / divider / spacer', 'qrcode 尺寸 96–288px，建议黑白对比和短网址；divider 画分隔线，spacer 留纵向空白。', "ui.qrcode('https://ccicc.icu', { size: 180 })\nui.spacer(12)"),
+    method('ui-touch-events', '点击、长按与触摸', '文字、图片、画布等组件均可在选项里写 onClick、onLongPress、onTouchStart/Move/End；布局容器和 spacer 不触发。', "ui.render(ui.text('轻点或长按', {\n  onClick: () => script.toast('点击'),\n  onLongPress: () => script.toast('长按')\n}))", '网格格子和按钮行的事件写在各自子项里；按钮同时设 onPress 和 onClick 时优先执行 onPress。')
+  ], '单页建议控制在约 40 个组件、4 层以内嵌套、最多 2 个二维码，保持流畅。'),
+  document('api-ui-images', '显示图片', '本地路径、网址与 Base64 图标', '用 ui.image(source, options) 显示图片。小图标可直接用 Base64 文字写进脚本。', [
+    method('ui-image', 'Base64 小图标示例', '传纯 Base64 编码时需写 format（png/jpg/jpeg）；带 data:image/... 前缀时不用写。', "const png =\n  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' +\n  'CAYAAAAfFcSJAAAADUlEQVR4AWP438DwHwAGgAJ/' +\n  '4jyYEwAAAABJRU5ErkJggg=='\nui.render(ui.image(png, {\n  format: 'png', width: 32, height: 32\n}))"),
+    method('ui-image-source', '本地与网络图片', '把 source 换成 internal://files/... 或网络地址即可，无需 format。'),
+    method('ui-image-size', '尺寸与缩放 fit', 'width 支持像素或百分比，height 用像素。fit 默认 contain（完整显示），还可选 cover、none、scale-down。')
+  ]),
+  document('api-ui-canvas', '绘制画布', '画图形、提交显示与读写像素', '用 ui.canvas() 绘制简单图形和像素。在渲染函数外创建一次并复用。', [
+    method('ui-canvas', '创建、绘图与提交', '先在内存里画，await submit() 写入成功后再调用 ui.refresh() 显示。', "const c = ui.canvas({ pixelWidth: 160, pixelHeight: 96, width: '100%' })\nui.render(c)\nc.clear('#181818')\nc.rect(20, 20, 80, 50, { color: '#ff6600' })\nreturn c.submit().then(() => ui.refresh())"),
+    method('ui-canvas-shapes', 'clear / rect / circle / line', '坐标从左上角开始。options 支持 color、lineWidth；rect 和 circle 默认实心，fill: false 只画边框。'),
+    method('ui-canvas-size', '像素尺寸与显示尺寸', 'pixelWidth/pixelHeight 是绘图分辨率（创建后只读）；width/height 控制显示大小，改完直接 ui.refresh() 即可。'),
+    method('ui-canvas-pixel', 'setPixel / getPixel', 'getPixel 返回 [r,g,b,a]（0–255 整数），setPixel 可直接传该数组或颜色字符串。', "const c = ui.canvas({ pixelWidth: 16, pixelHeight: 16, width: 160 })\nc.setPixel(4, 4, [255, 128, 0, 255])\nc.setPixel(5, 4, c.getPixel(4, 4))\nui.render(c)\nreturn c.submit().then(() => ui.refresh())", '不要用展开或 Object.assign 复制画布对象；越界读取像素会报错。')
+  ])
 ];
 
 const SYSTEM_API = [
-  document('system-overview', '调用设备接口之前', '能力检查、回调与资源释放', 'JSLab 通过 system 提供设备接口。它们沿用小米接口的参数，但名称可能不同，例如 system.files 对应小米的 file。无需照搬官方文档中的模块导入或工程配置。', [
-    method('system-check', '先检查设备是否支持', 'script.canUse 使用小米原始接口名，例如 @system.sensor.subscribeAccelerometer，返回当前设备是否支持该接口。异步调用通过相应回调处理结果。'),
-    method('system-callback', '在回调中取得结果', '一次请求通常使用 success、fail，持续监听通常使用 callback；摘要等同步方法直接返回结果。需要用 await 串联回调式操作时，可自行封装为 Promise。'),
-    method('system-cleanup', '结束持续任务', '在脚本的结束操作中，取消传感器订阅、停止录音和音频，并清除自己的计时器。各接口页面列出了对应的停止方法。'),
-    method('system-native-network', '脚本网络与云服务的区别', '设置中的网络桥接用于 JSLab 云服务。脚本调用 system.http.request 不会自动通过同步器转发。')
+  document('system-overview', '调用设备接口之前', '能力检查、回调与资源清理', 'JSLab 通过 system 提供手环硬件接口，不需要导入模块。调用前建议先检查设备是否支持。', [
+    method('system-check', '先查 script.canUse()', '检查能力用小米原始接口名（如 @system.file.readText），实际调用用 JSLab 的 system 对象（如 system.files.readText）。'),
+    method('system-callback', '三种返回方式', '一次性请求用 success/fail；持续监听用 callback；摘要、Base64 等同步方法直接返回值。'),
+    method('system-cleanup', '用完停掉持续任务', '传感器、定位、录音和音频在切日志后仍会运行，不再需要时请主动取消或停止。'),
+    method('system-native-network', '脚本联网与传输方式', 'system.http 会跟随“设置 > 传输方式”自动选择原生 fetch 或同步器代理（file/arraybuffer 响应仍走原生 fetch）。')
   ]),
-  directory('system-device', '设备与文件', '设备信息、文件与屏幕', [
-    document('system-device-api', '设备信息与容量', '使用 system.device 查询', '读取设备信息、设备标识和存储容量。可获取的字段因设备和权限而异。', [
-      method('system-device-info', 'getInfo', '读取设备类型等信息。', "system.device.getInfo({\n  success: data => console.log(data.deviceType),\n  fail: () => script.toast('无法读取设备信息')\n})"),
-      method('system-device-storage', 'getTotalStorage / getAvailableStorage', '读取总容量或剩余容量，单位是字节。结果字段分别为 totalStorage 和 availableStorage。', "system.device.getAvailableStorage({\n  success: data => console.log(data.availableStorage),\n  fail: (data, code) => console.error('读取失败', code)\n})")
+  directory('system-device', '设备与文件', '设备信息、文件与屏幕电量', [
+    document('system-device-api', '设备信息与存储容量', 'system.device', '查询型号、屏幕信息和剩余空间，不同设备返回的字段略有差异。', [
+      method('system-device-info', 'getInfo', '读取 model、screenWidth、osVersionName 等信息。排 UI 宽度请用 ui.getWidth()。', "system.device.getInfo({\n  success: d => console.log(d.model, d.screenWidth),\n  fail: () => script.toast('读取失败')\n})"),
+      method('system-device-storage', 'getTotalStorage / getAvailableStorage', '读取总空间或剩余空间（单位字节）。', "system.device.getAvailableStorage({\n  success: d => console.log(d.availableStorage),\n  fail: (m, c) => console.error('失败', c)\n})")
     ]),
-    document('system-files-api', '读取和管理文件', '使用 system.files 操作文件', '脚本可操作 internal://files/ 中的文件。这是 JSLab 共享的应用目录，为自己的文件使用专属名称或目录。', [
-      method('system-files-text', 'readText / writeText', '读取或写入文本文件。', "system.files.writeText({\n  uri: 'internal://files/note.txt', text: 'hello'\n})"),
-      method('system-files-manage', 'list / get / access / mkdir / rmdir / move / copy / delete', '查看目录、检查文件，或管理文件与文件夹。', "system.files.list({\n  uri: 'internal://files/',\n  success: data => console.log(data.fileList.length)\n})")
+    document('system-files-api', '读写与管理文件', 'system.files', '读写 internal://files/ 下的持久文件。所有脚本共用此目录，请给自己的文件起专属名字。', [
+      method('system-files-text', 'readText / writeText', '读写文本文件，writeText 传 append: true 可追加。', "system.files.writeText({\n  uri: 'internal://files/note.txt', text: 'hello'\n})"),
+      method('system-files-manage', 'list / get / access / mkdir / copy / move / delete / rmdir', '管理文件和目录，另有 readArrayBuffer / writeArrayBuffer 读写二进制。', "system.files.list({\n  uri: 'internal://files/',\n  success: d => console.log(d.fileList.length)\n})")
     ]),
-    document('system-display-api', '屏幕亮度与常亮', '使用 system.display 控制屏幕', '读取或调整屏幕亮度，也可以让屏幕保持点亮。修改设备设置前，请让用户主动选择；使用结束后恢复设置或解除常亮。', [
-      method('system-display-value', 'getValue / setValue', '读取或设置亮度，数值范围为 0 至 255。', 'system.display.setValue({ value: 100 })'),
-      method('system-display-keep', 'getMode / setMode / setKeepScreenOn', '读取或设置显示模式及常亮状态。', 'system.display.setKeepScreenOn({ keepScreenOn: true })')
-    ]),
-    document('system-battery-api', '电量与充电状态', '使用 system.battery 读取', '部分设备不支持电池接口。调用前先检查是否可用，并处理读取失败的情况。', [
-      method('system-battery-status', 'getStatus', '读取电量比例和充电状态。电量值为 0 至 1。', "if (script.canUse('@system.battery.getStatus')) {\n  system.battery.getStatus({\n    success: data => console.log(data.level, data.charging),\n    fail: () => script.toast('无法读取电量')\n  })\n}")
+    document('system-display-api', '屏幕亮度、电量与振动', 'display / battery / vibration', '控制屏幕亮度和常亮，读取电量，或触发振动提示。', [
+      method('system-display', 'system.display', 'getValue/setValue（0–255）、getMode/setMode、setKeepScreenOn。用完记得恢复或解除常亮。', 'system.display.setKeepScreenOn({ keepScreenOn: true })'),
+      method('system-battery', 'system.battery.getStatus', '读取电量 level（0–1）和 charging。部分设备不支持，先用 canUse 检查。', "if (script.canUse('@system.battery.getStatus')) {\n  system.battery.getStatus({\n    success: d => console.log(Math.round(d.level * 100) + '%')\n  })\n}"),
+      method('system-vibrate', 'system.vibration.vibrate', 'mode 可选 short 或 long，避免在高频回调里连续振动。', "system.vibration.vibrate({ mode: 'short' })")
     ])
   ]),
-  directory('system-network', '网络与配套端', '网络请求、传输与连接', [
-    document('system-http-api', '发送网络请求', '使用 system.http 请求数据', '请求完成后分别在 success 或 fail 中处理结果。成功回调中还需检查 res.code，再使用 res.data。示例网址需要换成自己的接口。', [
-      method('system-http-request', 'request(options)', '发送 HTTP 请求并处理响应。', "system.http.request({\n  url: 'https://example.com/api',\n  responseType: 'json',\n  success: res => console.log(res.data),\n  fail: (data, code) => console.error('请求失败', code)\n})")
+  directory('system-network', '网络与通信', 'HTTP、文件传输与配套端', [
+    document('system-http-api', '网络请求与连接状态', 'system.http 与 system.network', '使用设备原生网络发 HTTP 请求或查询网络类型。', [
+      method('system-http-request', 'system.http.request', '先检查 res.code（200–299），再读 res.data。请求头用单数 header，响应头为复数 headers。', "system.http.request({\n  url: 'https://example.com/api',\n  responseType: 'json',\n  success: res => console.log(res.code, res.data),\n  fail: (m, c) => console.error('请求失败', c)\n})"),
+      method('system-network-info', 'system.network', 'getType / subscribe / unsubscribe 查询或监听 wifi、bluetooth 等网络类型。', "if (script.canUse('@system.network.getType')) {\n  system.network.getType({\n    success: d => console.log(d.type)\n  })\n}")
     ]),
-    document('system-network-state', '网络连接状态', '读取网络类型或监听变化', 'system.network 提供 wifi、bluetooth 等连接类型，用于显示网络状态。HTTP 请求结果由请求本身的成功和失败回调返回。', [
-      method('system-network-info', 'getType / subscribe / unsubscribe', 'getType 的 success 和 subscribe 的 callback 都返回含 type 的对象。用完监听后调用 unsubscribe()。', "if (script.canUse('@system.network.getType')) {\n  system.network.getType({\n    success: data => console.log(data.type),\n    fail: (data, code) => console.error('读取失败', code)\n  })\n}")
+    document('system-transfer-api', '下载与上传文件', 'system.download 与 system.upload', '与服务器互传文件；同步脚本请直接用云空间或同步器。', [
+      method('system-download', 'download.start / wait', '先 start 拿到 token，再 wait 等下载完成拿到文件 uri（在缓存目录）。', "system.download.start({\n  url: 'https://example.com/file',\n  success: t => system.download.wait({\n    token: t.token,\n    success: d => console.log(d.uri)\n  })\n})"),
+      method('system-upload', 'upload.file', '上传本地文件，返回任务对象，可用 onProgressUpdate 监听进度、abort() 取消。', "const task = system.upload.file({\n  url: 'https://example.com/upload',\n  filePath: 'internal://files/note.txt',\n  name: 'file'\n})")
     ]),
-    document('system-transfer-api', '下载和上传文件', '下载任务与上传进度', 'system.download 下载时先取得 token，再等待完成后的文件地址；system.upload 创建上传任务，可取消或监听进度。示例地址需要换成自己的服务器。', [
-      method('system-download', 'download.start / download.wait', '下载文件并读取保存位置。', "system.download.start({\n  url: 'https://example.com/file',\n  success: task => system.download.wait({\n    token: task.token,\n    success: data => console.log(data.uri)\n  })\n})"),
-      method('system-upload', 'upload.file', '上传本地文件并取得上传任务。', "const task = system.upload.file({\n  url: 'https://example.com/upload',\n  filePath: 'internal://files/note.txt',\n  name: 'file'\n})")
-    ]),
-    document('system-companion-api', '与配套应用通信', '使用 system.companion 查询连接', '设备支持配套端连接时，可读取连接状态并发送约定的数据。连接的接收回调由 JSLab 用于同步，覆盖它会替换现有的消息处理函数。', [
-      method('system-companion-instance', 'instance()', '取得配套端连接对象。', 'const connection = system.companion.instance()'),
-      method('system-companion-operations', 'getReadyState / diagnosis / send', '检查连接、诊断问题或发送数据。', "const connection = system.companion.instance()\nconnection.send({ data: { type: 'hello' } })")
+    document('system-companion-api', '与配套应用通信', 'system.companion', '对应小米 Interconnect 接口。JSLab 自身同步共用此连接，覆盖 onmessage 会影响同步功能。', [
+      method('system-companion-ops', 'instance / getReadyState / diagnosis / send', 'instance() 同步返回连接对象，getReadyState 返回 status（1 已连接，2 断开）。', "const conn = system.companion.instance()\nconn.send({ data: { type: 'hello' } })")
     ])
   ]),
-  directory('system-hardware', '传感器与媒体', '震动、定位与音频', [
-    document('system-feedback-api', '振动反馈', '使用 system.vibration 提示', '可以发出短振动或长振动。避免在高频循环中反复振动。', [
-      method('system-vibrate', 'vibrate({ mode })', 'mode 可设为 short 或 long。', "system.vibration.vibrate({ mode: 'short' })")
+  directory('system-hardware', '传感器与媒体', '传感器、定位、音频与录音', [
+    document('system-sensors-api', '传感器与定位', 'system.sensors 与 system.location', '不同设备硬件不同，先检查 canUse，用完务必取消订阅。', [
+      method('system-sensor', '加速度、气压与罗盘', 'subscribeAccelerometer / Pressure / Compass 监听，对应 unsubscribe 方法停止。', "if (script.canUse('@system.sensor.subscribeAccelerometer')) {\n  system.sensors.subscribeAccelerometer({\n    interval: 'normal',\n    callback: d => {\n      system.sensors.unsubscribeAccelerometer()\n      console.log(d.x, d.y, d.z)\n    }\n  })\n}"),
+      method('system-location', 'location.getLocation / subscribe', '读取单次位置或持续监听，持续监听用完调 unsubscribe()。', "if (script.canUse('@system.geolocation.getLocation')) {\n  system.location.getLocation({\n    success: d => console.log(d.latitude, d.longitude)\n  })\n}")
     ]),
-    document('system-sensors-api', '传感器与定位', '加速度、气压、方向与位置', '设备提供的能力可能不同。订阅变化后，脚本应在不再需要时取消订阅。', [
-      method('system-sensor', '订阅与停止传感器', 'subscribeAccelerometer、subscribePressure 和 subscribeCompass 分别监听加速度、气压和罗盘。停止时调用相应的 unsubscribe 方法。', "if (script.canUse('@system.sensor.subscribeAccelerometer')) {\n  system.sensors.subscribeAccelerometer({\n    interval: 'normal',\n    callback: data => {\n      console.log(data.x, data.y, data.z)\n      system.sensors.unsubscribeAccelerometer()\n    },\n    fail: (data, code) => console.error('订阅失败', code)\n  })\n}"),
-      method('system-location', 'location.getLocation / subscribe / unsubscribe', '读取位置或持续监听位置变化；定位需要设备支持和授权。', "if (script.canUse('@system.geolocation.getLocation')) {\n  system.location.getLocation({\n    success: data => console.log(data.latitude),\n    fail: (data, code) => console.error('定位失败', code)\n  })\n}")
-    ]),
-    document('system-media-api', '音频与录音', '播放音频、录制声音和停止任务', '播放和录音可能在脚本界面切换后继续运行。先检查设备支持，用完后请停止。', [
-      method('system-audio', 'audio.play / pause / stop / getPlayState', '播放、暂停、停止音频，或读取播放状态。', 'system.audio.stop()'),
-      method('system-recorder', 'recorder.start / stop / onframerecorded', 'start 可设置 duration，单位为毫秒，用来限制录音时长。success 在录音完成时返回；stop 主动结束录音。', 'system.recorder.stop()')
+    document('system-media-api', '音频播放与录音', 'system.audio 与 system.recorder', '播放和录音需设备带扬声器或麦克风，结束后请停止并清理回调。', [
+      method('system-audio', 'system.audio', '先设 src 再调 play()，支持 pause()、stop()、getPlayState()。结束时把 onerror 等回调置 null。', 'system.audio.stop()'),
+      method('system-recorder', 'system.recorder', 'start() 建议设置 duration（毫秒）限制时长，stop() 提前结束；流式处理可用 onframerecorded。', 'system.recorder.stop()')
     ])
   ]),
-  directory('system-utilities', '事件与编码', '公共事件、摘要和 Base64', [
-    document('system-events-api', '公共事件', '订阅、发送与取消事件', 'system.events 用于应用之间的公共事件通信，接收时通过发送者包名和数据结构识别消息。', [
-      method('system-events', 'subscribe / unsubscribe', '订阅时保存返回的数字 ID，使用 id !== undefined 判断是否成功；0 也可作为有效 ID。取消时传入 { id }。', "const id = system.events.subscribe({\n  eventName: 'usual.event.BATTERY_CHANGED',\n  callback: event => console.log(event.params)\n})\nif (id !== undefined) system.events.unsubscribe({ id })", '调用前检查 @system.event.subscribe 是否受支持。实际使用时，把取消操作放在结束监听的位置。'),
-      method('system-events-publish', 'publish', '自定义事件通过 eventName 命名，数据放在 options.params 中。名称使用自己的前缀；usual.event 等前缀由系统保留。')
+  directory('system-utilities', '事件与编码', '摘要、Base64 与公共事件', [
+    document('system-crypto-api', '摘要与编码', 'system.crypto', 'hashDigest、btoa、atob 为同步方法；hmacDigest、sign、verify、encrypt、decrypt 为异步回调。', [
+      method('system-crypto-hash', 'hashDigest', '计算 SHA256 / MD5 / SHA1 / SHA512 摘要。', "const hash = system.crypto.hashDigest({\n  data: 'hello', algo: 'SHA256'\n})"),
+      method('system-crypto-codec', 'btoa / atob', 'Base64 编解码（不是加密）。', "const s = system.crypto.btoa('hello')\nconsole.log(system.crypto.atob(s))")
     ]),
-    document('system-crypto-api', '摘要与编码', '使用 system.crypto 处理内容', 'system.crypto 提供摘要、加解密和 Base64 编码方法。调用前使用 script.canUse 查询设备支持。', [
-      method('system-crypto-hash', 'hashDigest', '计算数据摘要。', "const digest = system.crypto.hashDigest({\n  data: 'hello', algo: 'SHA256'\n})"),
-      method('system-crypto-codec', 'btoa / atob', '进行 Base64 编码或解码。', "const encoded = system.crypto.btoa('hello')\nconsole.log(system.crypto.atob(encoded))")
+    document('system-events-api', '公共事件', 'system.events', '用于应用间事件通信。自定义事件请加自己的前缀，不要占用 usual.event.*。', [
+      method('system-events', 'subscribe / unsubscribe / publish', 'subscribe 返回数字 ID（0 也有效），用 id !== undefined 判断是否成功，取消时传 { id }。', "const id = system.events.subscribe({\n  eventName: 'usual.event.BATTERY_CHANGED',\n  callback: e => console.log(e.params)\n})\nif (id !== undefined) system.events.unsubscribe({ id })")
     ])
   ])
 ];
 
-const CLOUD = document('guide-cloud', '连接云账户与云空间', '配对、激活、上传和下载', '云空间用于在网页和设备之间保存、传输脚本。需要先配对设备，再在网页端激活；本地使用 JSLab 不需要激活。', [
-  method('cloud-pair', '配对设备', '在手环的云账户页点击“生成配对二维码”，用手机扫描后登录网页并确认。也可以在网页云空间的设备管理中输入配对码。', '设置 > 云账户 > 生成配对二维码'),
-  method('cloud-activate', '激活与查看余额', '在网页云空间的“充值与激活”兑换激活码，再回到设备云账户页刷新状态。市场浏览、下载和已配对设备的发布无需激活。'),
-  method('cloud-files', '上传与下载', '在首页选中本地脚本后，点击底部上传按钮；点击首页云朵进入云空间，选中文件后可下载到本地。文件不会自动同步；同名覆盖前先确认要保留哪一份。'),
-  method('cloud-server', '社区版选择服务器', '首次进入联网页面时选择官方或第三方服务器，也可在“设置 > 云账户”更换。更换后需要在新服务器重新配对，原服务器的文件和额度不会自动迁移。')
-]);
-
-const COMPANION_GUIDE = document('guide-sync', '使用手机与配套端同步', '传输源码、编辑数据和网络桥接', 'AstroBox 的 JSLab Sync 插件和 Android 同步器可以管理设备里的脚本。源码传输不需要激活云空间。', [
-  method('sync-connect', '保持设备与配套端连接', '在配套端完成设备连接，打开 JSLab，并等待连接成功。Android 同步器依赖小米运动健康的设备连接和授权；AstroBox 插件使用 AstroBox 中的已连接设备。'),
-  method('sync-files', '编辑与传输文件', '在配套端读取、新建、编辑或导入脚本，再主动保存到设备。下载或导出可以保存一份备份；同名覆盖前先检查设备上的修改。'),
-  method('sync-storage', '编辑脚本数据', '新版同步器可编辑脚本保存的数据和配置，需要设备端也支持。出现数据已变化的提示时，先导出修改，再重新读取，避免覆盖脚本刚保存的记录。'),
-  method('sync-network', '选择云服务传输方式', '在“设置 > 传输方式”选择 fetch 直连或 JSLabSync 网络桥接。桥接时需要配套端保持打开并启用云转发；它只处理 JSLab 的云服务请求。')
-]);
-
-const AI_GUIDE = document('guide-ai', '使用 AI 编写和改写', '描述需求、生成、检查和保存', '先配对设备，在网页端激活 AI，并确认 JSLab 额度充足。然后打开一个脚本，在编辑器右上角菜单选择 AI 生成。', [
-  method('ai-mode', '选择生成方式', '新建方式根据需求生成代码；改写方式还会使用当前编辑器内容。生成结果会放入当前编辑器，建议先保存或另存为需要保留的原代码。'),
-  method('ai-prompt', '写清楚需求', '说明用途、按钮怎样操作、是否联网、是否保存记录。例如：做一个离线计数器，有加一和清零按钮，关闭后保留计数。'),
-  method('ai-review', '检查并保存结果', '生成后阅读代码，在设备上运行并查看日志，确认符合预期再保存。生成费用从 JSLab 额度扣除。')
-]);
-
-const MARKET_GUIDE = document('guide-market', '浏览与发布市场作品', '下载、点赞、提交和更新', '市场浏览和下载无需配对或激活。点赞和发布需要设备配对，但不要求激活云空间。', [
-  method('cloud-market', '发布到 JS 市场', '先在“设置 > 云账户”完成设备配对，无需激活云空间。打开 JS 市场，点击右上角上传按钮，选择本地脚本，填写名称和用途说明，并选择已验证适配的设备。选脚本和填写资料不需要联网，确认提交后才上传审核；审核通过才会公开。'),
-  method('cloud-download', '下载市场脚本', '在市场中点击脚本，输入本地文件名并确认后才会下载；默认文件名可修改。若本地已有同名文件，会先询问是否覆盖。'),
-  method('market-like', '点赞与取消点赞', '完成设备配对后，在作品详情页右上角可以点赞，再次点击取消。网页和已配对设备使用同一账户的点赞状态。'),
-  method('market-update', '更新已发布作品', '在网页的“我的发布”中修改并重新提交审核。修改本地或云空间文件不会自动更新市场作品；删除云文件也不会撤下作品。')
-]);
-
-const EXPORT_GUIDE = document('guide-rpk', '把脚本做成独立应用', '在网页云空间导出安装包', '独立应用可以直接从设备的应用列表启动，不需要先打开 JSLab。打包操作在网页云空间完成。', [
-  method('rpk-prepare', '先保存到云空间', '将要打包的脚本上传到云空间，并确认云端代码是需要的版本。'),
-  method('rpk-export', '在网页填写应用信息', '点击文件旁的“打包为 RPK”，选择目标设备，填写名称和版本等信息，再打包并下载安装包。此功能需要激活云空间并有足够额度。'),
-  method('rpk-data', '保留签名和数据备份', '下载并妥善保存生成的签名，以便以后更新同一应用。独立应用使用自己的存储；迁移已有记录时，先导出数据，再由脚本导入。')
-]);
-
 export const HELP_ROOT = [
-  directory('getting-started', '开始使用', '新建脚本、运行并查看结果', START),
-  directory('watch-guide', '手环使用指南', '管理文件、调整编辑器和处理问题', WATCH_GUIDE),
-  directory('tools-support', '云端与同步', '连接账户、传输脚本和使用 AI', [CLOUD, COMPANION_GUIDE, AI_GUIDE]),
-  directory('sharing', '分享与导出', '发布市场作品和制作独立应用', [MARKET_GUIDE, EXPORT_GUIDE]),
-  directory('script-api', '编写脚本', '脚本基础、保存数据、对话框和界面', SCRIPT_API.concat([directory('ui-api', '制作界面', '布局、组件和状态更新', UI_API)])),
-  directory('system-api', '设备接口参考', '查询文件、网络、传感器等接口', SYSTEM_API)
+  directory('getting-started', '快速上手', '认识首页、新建并运行第一个脚本', START),
+  directory('watch-guide', '手环日常使用', '管理文件、编辑器设置与常见问题', WATCH_GUIDE),
+  directory('tools-support', '云端、同步与 AI', '连接云空间、同步器与 AI 写代码', [CLOUD, COMPANION_GUIDE, AI_GUIDE]),
+  directory('sharing', '市场与独立应用', '逛 JS 市场与把脚本打包成独立应用', [MARKET_GUIDE, EXPORT_GUIDE]),
+  directory('script-api', '编写脚本', '脚本基础、存数据、对话框与制作界面', SCRIPT_CORE.concat([
+    directory('ui-api', '制作界面', '状态更新、布局适配、组件、图片与画布', UI_API)
+  ])),
+  directory('system-api', '设备接口参考', '文件、网络、传感器、媒体等系统能力', SYSTEM_API)
 ];
 
 export function findHelpNode(id, nodes) {

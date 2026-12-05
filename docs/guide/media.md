@@ -1,14 +1,10 @@
 # 音频播放与录音
 
-> 最低支持版本：JSLab 2.0.0。本页的播放、录音及相关回调均适用；扬声器、麦克风和接口支持取决于设备固件。
+`system.audio` 控制音频播放，`system.recorder` 负责录音。不是所有手环都带扬声器或麦克风，调用前先检查设备支持，用完记得停止并清理回调。
 
-`system.audio` 控制音频播放，`system.recorder` 负责录音。它们使用设备的原生媒体能力，不同型号差异较大，调用前应检查支持情况。
+## 播放音频
 
-## 设置来源，再开始播放
-
-先在 `system.audio.src` 属性上设置音频来源，再调用无参数的 `play()`。
-
-下面的示例需要先准备可播放的本地音频文件，并将路径替换成真实地址。
+先给 `system.audio.src` 填好音频路径，再调用 `system.audio.play()`（需要提前准备好本地音频文件）：
 
 ```js
 if (script.canUse('@system.audio.play') && script.canUse('@system.audio.stop')) {
@@ -24,28 +20,15 @@ if (script.canUse('@system.audio.play') && script.canUse('@system.audio.stop')) 
     }, { id: 'stop-audio' })
   ]);
 } else {
-  console.log('当前设备未确认支持音频播放。');
+  console.log('当前设备不支持音频播放。');
 }
 ```
 
-`pause()` 暂停，`stop()` 停止。媒体对象由应用共用，脚本结束时释放自己设置的错误回调。
+常用属性与方法：`play()`、`pause()`、`stop()`、`getPlayState({ success, fail })`，以及 `src`、`currentTime`（秒）、`duration`（秒）、`autoplay`、`loop`、`muted`、`volume`（0–1）。事件回调支持 `onplay`、`onpause`、`onstop`、`onended`、`onerror`，脚本结束时请置为 `null`。
 
-## 常用属性和播放状态
+## 录音
 
-| 属性或方法 | 用法 |
-| --- | --- |
-| `src` | 音频地址 |
-| `currentTime` | 当前进度，单位为秒；写入可调整进度 |
-| `duration` | 时长，单位为秒；未知时可能是 `NaN` |
-| `autoplay`、`loop`、`muted` | 自动播放、循环和静音开关 |
-| `volume` | 0–1 的音量比例 |
-| `getPlayState({ success, fail })` | 读取状态，结果含 `state`、`src`、`currentTime`、`duration` 等 |
-
-`state` 常见值为 `play`、`pause`、`stop`。事件通过 `onplay`、`onpause`、`onstop`、`onended`、`onerror` 等属性注册，清理时设为 `null`。
-
-## 录制一段有限时长的声音
-
-下面的脚本请求录制 5 秒，并在完成后输出缓存文件地址。请在用户明确开始录音的场景使用。
+下面演示录制最长 5 秒的音频，并把结果路径打印出来：
 
 ```js
 if (script.canUse('@system.record.start') && script.canUse('@system.record.stop')) {
@@ -62,18 +45,12 @@ if (script.canUse('@system.record.start') && script.canUse('@system.record.stop'
     ui.button('提前停止', () => system.recorder.stop(), { id: 'stop-recording' })
   ]);
 } else {
-  console.log('当前设备未确认支持录音。');
+  console.log('当前设备不支持录音。');
 }
 ```
 
-`duration` 使用毫秒，建议填写录音时长；默认值 0 表示持续录音，直到主动停止或被系统中断。录音结束时调用 `success`，并返回录音结果。
+* `duration` 单位为毫秒，建议一定设置上限（填 `0` 会一直录到手动停止）。
+* `format` 支持 `'pcm'`、`'opus'`、`'wav'`。录音文件默认在缓存目录，要长期保存请用 [文件接口](files.md) 转移。
+* 如果需要边录边拿原始音频帧，可以传 `frameSize` 并监听 `system.recorder.onframerecorded`（回调包含 `frameBuffer` 和 `isLastFrame`，帧模式下 `success` 不返回文件 `uri`）。结束时同样要停止录音并清空回调。
 
-`sampleRate` 是采样率，`numberOfChannels` 是声道数，`format` 可选 `pcm`、`opus`、`wav`。录音结束后如需长期保留文件，按 [文件接口](files.md) 将缓存文件保存到自己的持久位置。
-
-## 处理录音数据帧
-
-需要流式处理时，可以设置 `frameSize` 并使用 `system.recorder.onframerecorded`。回调中的 `frameBuffer` 为 `Uint8Array`，`isLastFrame` 表示是否最后一帧。
-
-帧模式通过 `onframerecorded` 提供音频数据，成功结果中没有普通录音文件的 `uri`。实际帧大小由设备确定。结束时停止录音并释放帧回调。
-
-接口与支持明细：[音频](https://iot.mi.com/vela/quickapp/zh/features/other/audio.html)、[录音](https://iot.mi.com/vela/quickapp/zh/features/system/record.html)。
+官方参考：[音频](https://iot.mi.com/vela/quickapp/zh/features/other/audio.html) · [录音](https://iot.mi.com/vela/quickapp/zh/features/system/record.html)。

@@ -1,46 +1,48 @@
 # 显示图片
 
-> 最低支持版本：JSLab 2.0.7。本页的图片地址、Base64、显示尺寸和 fit 用法均适用。
-
-用 `ui.image(source, options)` 显示图片。可以使用已有图片的地址，也可以把小图标的 Base64 编码直接放进脚本。
+`ui.image(source, options)` 可以在界面里显示图片（需设备端 **2.0.7+**）。你可以传本地文件路径、网络图片地址，或者把小图标转成 Base64 文字直接写进代码里。
 
 ## 显示一个 Base64 小图标
 
-下面是一个橙色像素的 PNG 编码，放大显示为 32×32 的小方块。整段代码可以直接运行，不需要准备图片文件：
+所谓 Base64，就是把图片编码成一串纯文字，适合放进脚本里当小图标，不用额外传图片文件。下面这段代码会显示一个 32×32 的橙色小方块，可以直接运行：
 
 ```js
 const png =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB' +
   'CAYAAAAfFcSJAAAADUlEQVR4AWP438DwHwAGgAJ/' +
   '4jyYEwAAAABJRU5ErkJggg==';
+
 ui.render(ui.image(png, {
-  format: 'png', width: 32, height: 32
+  format: 'png',
+  width: 32,
+  height: 32
 }));
 ```
 
-Base64 是图片的文字编码。这里只提供了编码内容，所以用 `format: 'png'` 指定格式；JPG 图片可以写 `jpg` 或 `jpeg`。
+* 如果你传的是纯编码内容，需要用 `format` 指明格式（`'png'`、`'jpg'` 或 `'jpeg'`）。
+* 如果字符串本身已经带了前缀（如 `data:image/png;base64,...` 或 `data:image/jpeg;base64,...`），直接传给 `source` 即可，不用写 `format`。
+* Base64 图片目前支持 PNG 和 JPG，加载完成后会自动刷新界面，相同内容会复用缓存。
 
-如果已有完整的数据地址，例如以 `data:image/png;base64,` 或 `data:image/jpeg;base64,` 开头的字符串，直接作为 source 传入即可，不需要再写 format。
+## 使用本地或网络图片
 
-## 使用自己的图片
+把 `source` 换成已有的本地文件路径（例如 `internal://files/icon.png`）或网络图片 URL 即可，传路径时不需要写 `format`。使用本地文件前，先确保文件已经写入设备；加载失败可以在日志页看报错。
 
-把 source 换成已有的本地文件地址或网络图片地址，就可以显示自己的图片。例如，本地文件可以使用 `internal://files/` 下的地址；请先准备好对应文件，再运行脚本。传地址时不需要 format。
+## 设置大小与缩放模式
 
-Base64 图片目前支持 PNG/JPG，适合小图标。加载完成后界面会自动更新，相同内容会复用缓存。加载失败时，到日志页查看错误。
+用 `width` 和 `height` 控制显示尺寸：
 
-## 设置显示大小
+* `width` 支持像素或百分比；省略时会填满父容器宽度。
+* `height` 使用像素；省略时会按显示宽度预留一块正方形区域。小图标建议明确写出宽高。
 
-用 `width` 和 `height` 控制显示大小。width 支持像素或百分比；省略时使用父容器的可用宽度。height 使用像素，省略时按显示宽度预留正方形。小图标建议明确设置宽高。
+用 `fit` 控制图片比例与区域不一致时怎么缩放：
 
-`fit` 控制图片怎样放进这块区域：
-
-| 值 | 显示方式 |
+| `fit` 值 | 效果 |
 | --- | --- |
-| `contain` | 默认值，保持比例并完整显示 |
-| `cover` | 保持比例铺满区域，超出部分裁剪 |
-| `none` | 不缩放 |
-| `scale-down` | 需要时缩小，不放大 |
+| `'contain'` | 默认值。保持原比例完整显示，可能会留边 |
+| `'cover'` | 保持原比例铺满整个区域，超出部分裁剪 |
+| `'none'` | 不缩放，按原尺寸显示 |
+| `'scale-down'` | 图比框大时缩小，图比框小时不放大 |
 
-图片可以像文字一样放入 row、column 或 stack，也支持 `id/background/radius/x/y/flex`。排列方式见[制作交互界面](ui-api.md)。
+图片和文字一样可以放进 `row`、`column` 或 `stack`，也支持 `id`、`background`、`radius`、`x`、`y`、`flex` 等布局属性，详见 [页面布局与屏幕适配](ui-layout.md)。
 
-需要自己绘制线条或图形时，继续看[绘制画布](ui-canvas.md)。编辑器补全可使用 [UI 类型声明](../../types/ui-api.d.ts)。
+如果需要自己画线条、图形或像素，继续看 [绘制画布](ui-canvas.md)。编辑器补全可下载 [UI 类型声明](../../types/ui-api.d.ts)。

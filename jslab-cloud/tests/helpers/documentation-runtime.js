@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const source = fs.readFileSync(path.resolve(__dirname, '../../../vela-quickapp/src/utils/runtime/scriptRuntimeApi.js'), 'utf8')
   .replace(/^import .*;\r?\n/gm, '').replace('export function', 'function').replace(/^export default.*$/gm, '');
 const moduleNames = ['app', 'device', 'configuration', 'file', 'network', 'brightness', 'geolocation', 'vibrator', 'sensor', 'fetch', 'interconnect', 'uploadtask', 'request', 'crypto'];
-const createFactory = new Function(...moduleNames, 'createScriptDialogApi', 'loadOptionalSystemModule', 'showToast', source + '\nreturn createScriptRuntimeApi;');
+const createFactory = new Function(...moduleNames, 'createScriptDialogApi', 'createScriptFileAccess', 'loadOptionalSystemModule', 'showToast', source + '\nreturn createScriptRuntimeApi;');
 
 function documentationRuntime(dialog, mode = 'success') {
   const errors = [];
@@ -108,7 +108,7 @@ function documentationRuntime(dialog, mode = 'success') {
       clear: async () => values.clear(), all: async () => Object.fromEntries(values) };
   };
   const factory = createFactory(...moduleNames.map(name => native[name]), () => dialog,
-    (_app, name) => native[name.slice('system.'.length)], () => {});
+    file => file, (_app, name) => native[name.slice('system.'.length)], () => {});
   const api = factory({ getScriptStorage: () => ({ data: makeStorage(), config: makeStorage() }) }, {
     name: 'tutorial.js', isActive: () => true, exit() {}, reload() {}
   });

@@ -1,12 +1,10 @@
 # 对话框与用户输入
 
-> 最低支持版本：JSLab 2.0.0。本页的 `alert`、`confirm`、`text`、`number`、`select` 及所列参数均适用。
+想让用户在手环上输入名字、填一个数字、从列表里选一项，或者在敏感操作前弹个确认框，直接用内置的 `dialog` 对象即可。
 
-对话框适合让用户完成一次明确的操作：输入名字、填写数字、选择选项，或确认是否继续。JSLab 的 `dialog` 对象已经可用，不需要导入模块。
+所有对话框方法都需要等用户点完按钮才会返回结果，所以要放在 `async` 函数里配合 `await` 使用。
 
-下面的完整示例可以分别复制到 `.js` 文件中运行。还不熟悉异步函数时，可先看 [脚本基础与运行控制](script-basics.md)。
-
-## 询问用户的名字
+## 输入文字：`dialog.text`
 
 ```js
 async function main() {
@@ -26,15 +24,18 @@ async function main() {
 return main();
 ```
 
-运行后会弹出输入窗口。填好名字并确认，日志中就会显示问候；按取消或返回，则显示“这次没有输入名字”。
+对话框返回的对象主要有两个字段：
 
-`await` 表示先等用户完成输入，再执行后面的代码。它需要放在 `async` 函数里。最后的 `return main()` 启动这个函数，也让 JSLab 能显示函数执行期间发生的错误。
+* `action`：用户点了什么。确认是 `'confirm'`，取消或按返回是 `'cancel'`。
+* `value`：用户输入的内容（取消时为 `null`）。
 
-对话框的结果有两个常用字段：`action` 表示用户做了什么，`value` 是输入内容。判断是否确认时，使用 `answer.action === 'confirm'`，这样输入的数字 0 或空字符串也不会被误当作取消。
+判断是否确认请始终写 `answer.action === 'confirm'`，不要写 `if (answer.value)`——否则用户输入数字 `0` 或空字符串时会被误判成取消。
 
-## 输入数字并计算
+`dialog.text` 默认最多输入 64 个字符，可用 `minLength`、`maxLength`（最大 8000）调整，也可用 `language: 'cn'` 或 `'en'` 指定默认输入法语言；结果会保留首尾空格，需要时调用 `answer.value.trim()`。
 
-用 `dialog.number()` 接收金额、次数、温度等数字。下面这个程序会计算一笔账单平分给 3 个人后的金额：
+## 输入数字：`dialog.number`
+
+适合输入金额、次数、温度等数值，支持限制范围和小数位数（`decimals: 0` 表示只允许整数，`min` 可以填负数）：
 
 ```js
 async function main() {
@@ -54,9 +55,7 @@ async function main() {
 return main();
 ```
 
-`value` 是打开窗口时的初始值，`min`、`max` 限制输入范围，`decimals` 限制小数位数。只允许整数时写 `decimals: 0`。支持负数；输入温度时，可以把 `min` 设成负数。
-
-## 让用户选择一项
+## 单选与多选：`dialog.select`
 
 ```js
 async function main() {
@@ -78,13 +77,10 @@ async function main() {
 return main();
 ```
 
-`label` 是屏幕上显示的文字，`value` 是确认后交给程序的值。上面的 `value: 10` 表示默认选中“10 分钟”。每项的值要不同，最多可以提供 100 项。
+* `label` 是屏幕上显示的文字，`value` 是选中后返回给代码的值（每项的 `value` 不能重复，最多 100 项）。
+* 想支持多选，加上 `multiple: true`，初始值 `value` 改成数组（如 `[5, 10]`），还可以用 `minSelected`、`maxSelected` 限制选几项，或给某项加 `disabled: true` 禁用它。
 
-需要多选时，添加 `multiple: true`；初始值也改成数组，例如 `value: [5, 10]`。确认后会得到所选值的数组。可以用 `minSelected`、`maxSelected` 限制选择数量，用 `disabled: true` 暂时禁用某项。
-
-## 确认后再继续
-
-需要用户决定是否继续时，用 `dialog.confirm()`：
+## 确认框与提示框：`dialog.confirm` / `dialog.alert`
 
 ```js
 async function main() {
@@ -103,35 +99,12 @@ async function main() {
 return main();
 ```
 
-如果还有第三种选择，添加 `secondaryText`，用户点击它时会返回 `action: 'secondary'`。只想显示一段提示，让用户读完后关闭，可以用 `dialog.alert()`。
+如果需要三个按钮（比如“保存 / 不保存 / 取消”），在 `dialog.confirm()` 里加上 `secondaryText`，用户点它时会返回 `action: 'secondary'`。如果只想弹一句提示让用户点“知道了”，用 `dialog.alert()` 即可。
 
-每次只打开一个对话框。连续询问多个问题时，像上面的例子一样先 `await` 等待前一个结束，再打开下一个。
+## 使用规则
 
-## 参数速查
+* 所有对话框都支持自定义 `title`、`message`、`confirmText`、`cancelText`。
+* **同一时间只能开一个对话框**：要连续问几个问题，用 `await` 一个一个来。
+* **取消不会报错，传错参数才会报错**：用户点取消会正常返回 `{ action: 'cancel', value: null }`；只有参数不合法（如初始值超出范围）、重复打开（`DIALOG_BUSY`）或脚本已退出（`DIALOG_INACTIVE`）时才会抛出异常。
 
-所有对话框都可以设置 `title`、`message`、`confirmText` 和 `cancelText`。确认返回 `action: 'confirm'`，取消返回 `action: 'cancel'`；文本、数字和选择框的结果放在 `value` 中。
-
-| 对话框 | 常用的专用参数 | 最低支持版本 |
-| --- | --- | --- |
-| `dialog.alert()` | 显示提示，不需要输入值 | 2.0.0 |
-| `dialog.confirm()` | `secondaryText` 增加第三种选择 | 2.0.0 |
-| `dialog.text()` | `value`、`placeholder`、`required`、`minLength`、`maxLength`、`language: 'cn'` 或 `'en'` | 2.0.0 |
-| `dialog.number()` | `value`、`required`、`min`、`max`、`decimals` | 2.0.0 |
-| `dialog.select()` | `items`、`value`、`multiple`、`minSelected`、`maxSelected` | 2.0.0 |
-
-文字输入默认最多 64 个字符，可以用 `maxLength` 调整到最多 8000；小数位数 `decimals` 可以设置为 0–10。把初始值设置在允许范围内，避免窗口打开时就报参数错误。
-
-## 参数错误与取消操作
-
-取消时 Promise 成功返回 `{ action: 'cancel', value: null }`；无效参数、重复打开对话框等错误由 Promise 拒绝返回。
-
-| 错误代码 | 说明与处理 |
-| --- | --- |
-| `DIALOG_INVALID` | 检查初始值、范围、选项和长度设置 |
-| `DIALOG_BUSY` | 已有对话框，先等待它结束 |
-| `DIALOG_OPEN_FAILED` | 未能打开对话框，保留输入并提示重试 |
-| `DIALOG_INACTIVE` | 当前运行已退出或正在重载，不再继续打开 |
-
-文本结果保留首尾空白，需要时在确认后调用 `trim()`。数字框允许留空时，确认结果可以是 `null`；选择列表使用唯一值，预选项应处于启用状态。
-
-想把结果留到下次运行，阅读 [保存数据与设置](script-storage.md)；想显示交互页面，阅读 [制作交互界面](ui-api.md)。
+拿到用户输入后，可以用 [保存数据与设置](script-storage.md) 存下来，或用 [界面入门与状态更新](ui-api.md) 展示在页面上。

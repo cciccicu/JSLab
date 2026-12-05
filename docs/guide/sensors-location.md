@@ -1,12 +1,10 @@
 # 传感器与定位
 
-> 最低支持版本：JSLab 2.0.0。本页的传感器与定位接口均适用；可用传感器、定位和授权由设备固件决定。
+`system.sensors` 用来读取加速度、气压和罗盘等传感器，`system.location` 用来获取当前位置。不同型号支持的硬件差异较大，调用前务必用 `script.canUse()` 检查，并且**用完一定要取消订阅**。
 
-`system.sensors` 读取设备传感器，`system.location` 读取位置。型号、系统版本和授权会影响可用性；即使设备有相关硬件，也要检查接口支持。
+## 读取传感器
 
-## 读取一次加速度
-
-加速度接口使用订阅回调。下面的例子在收到第一份数据后取消订阅，适合先确认接口是否工作。
+传感器都是持续推送数据的，下面示例演示读取一次加速度后立刻停止监听：
 
 ```js
 if (script.canUse('@system.sensor.subscribeAccelerometer') &&
@@ -22,19 +20,15 @@ if (script.canUse('@system.sensor.subscribeAccelerometer') &&
 }
 ```
 
-`interval` 可设为 `normal`、`ui`、`game`，分别对应不同的回调频率。普通信息展示从 `normal` 开始，再根据采样需求调整。
+`interval` 可选 `'normal'`、`'ui'`、`'game'`（频率依次升高），普通展示用 `'normal'` 就够了。
 
-## 其他传感器及停止方法
-
-| 开始监听 | 回调中的常用字段 | 停止监听 |
+| 开始监听 | 回调常用字段 | 停止监听 |
 | --- | --- | --- |
 | `subscribeAccelerometer` | `x`、`y`、`z` | `unsubscribeAccelerometer()` |
-| `subscribePressure` | `pressure`，单位为百帕（hPa） | `unsubscribePressure()` |
-| `subscribeCompass` | `direction`、`accuracy` | `unsubscribeCompass()` |
+| `subscribePressure` | `pressure`（气压，单位 hPa） | `unsubscribePressure()` |
+| `subscribeCompass` | `direction`（弧度，北约 0、南约 π）、`accuracy` | `unsubscribeCompass()` |
 
-订阅参数使用 `callback`，加速度和罗盘接口还提供 `fail`。罗盘方向以弧度表示：朝北约为 0，朝南约为 π。结合 `accuracy` 显示读数的可信度。
-
-## 读取当前位置
+## 获取位置与持续定位
 
 ```js
 if (script.canUse('@system.geolocation.getLocation')) {
@@ -44,22 +38,13 @@ if (script.canUse('@system.geolocation.getLocation')) {
     fail: (message, code) => console.error('定位失败', code, message)
   });
 } else {
-  console.log('当前设备未确认支持定位接口。');
+  console.log('当前设备不支持定位接口。');
 }
 ```
 
-`timeout` 的单位是毫秒，未填写时默认 30000。成功结果可包含经纬度、`altitude`（米）、`speed`（米/秒）、`accuracy`，以及较详细的 `accuracyInfo`。使用某个字段前考虑设备是否提供。
+* `getLocation()` 的 `timeout` 单位是毫秒（默认 30000），成功回调包含经纬度 `latitude`、`longitude`，部分设备还提供 `altitude`、`speed`、`accuracy`。
+* 持续监听位置用 `system.location.subscribe({ callback, fail })`，结束时调用 `system.location.unsubscribe()`。
 
-按失败原因分别提示“设备不支持定位”或“定位超时”。展示上次位置时，标注其采集时间，让用户能够判断数据的新旧。
+传感器回调触发很快，不要在每次回调里刷整个界面、打印长日志或写存储——先存到普通变量里，每隔一两百毫秒或按需再刷新。
 
-## 持续监听位置
-
-`system.location.subscribe({ callback, fail })` 监听位置变化，结束时调用 `system.location.unsubscribe()`。重复订阅可能替换已有回调。
-
-持续采集时提供明确的开始、停止操作，并设置持续时间。在停止操作中取消订阅后，再退出脚本。切换到日志视图时，采集会继续进行。
-
-## 把读数显示得更清楚
-
-高频回调可以先更新普通变量，再按较低频率刷新界面。避免在每次传感器变化时输出长日志、写文件或重新建立订阅。需要长期保存时，先整理成较小的记录，再使用 [脚本数据存储](script-storage.md)。
-
-接口与支持明细：[传感器](https://iot.mi.com/vela/quickapp/zh/features/system/sensor.html)、[地理位置](https://iot.mi.com/vela/quickapp/zh/features/system/geolocation.html)。
+官方参考：[传感器](https://iot.mi.com/vela/quickapp/zh/features/system/sensor.html) · [地理位置](https://iot.mi.com/vela/quickapp/zh/features/system/geolocation.html)。

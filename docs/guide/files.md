@@ -1,18 +1,16 @@
 # 读写与管理文件
 
-> 最低支持版本：JSLab 2.0.0。调用前使用 `script.canUse()` 查询设备对文件接口的支持。
+如果想保存一整段可导出的文本，或者读写二进制数据，可以用 `system.files`。如果只是存计数、配置这类简单键值，用 [script.data 和 script.config](script-storage.md) 会省事得多。
 
-希望保存一段可单独导出的文本或二进制内容时，可以使用 `system.files`。如果只是保存次数、偏好等键值，先考虑更简单的 [script.data 和 script.config](script-storage.md)。
+## 文件路径怎么写
 
-## 认识文件地址
+文件地址（`uri`）通常以 `internal://files/` 开头，例如 `internal://files/my-note.txt`，这个目录里的文件会持久保存。
 
-`uri` 是文件地址，例如 `internal://files/my-note.txt`。`internal://files/` 用于应用内的持久文件，缓存地址用于临时内容。需要长期保留的缓存文件应复制到持久目录。
+注意：所有脚本共用 JSLab 的应用文件目录。给自己的文件取个专属名字或建个子目录，避免和别人的文件或 JSLab 自身文件撞名。
 
-这些路径由 JSLab 和其中的脚本共享。为自己的文件使用专属名称或目录，将它们与应用的脚本库、数据文件和其他脚本的文件区分开。
+## 读写文本文件
 
-## 写入后再读取文字
-
-下面会写入示例文件，再在写入成功后读取它。再次运行会覆盖同名示例文件。
+下面演示写入一个文本文件，写完后再读出来：
 
 ```js
 if (script.canUse('@system.file.writeText') && script.canUse('@system.file.readText')) {
@@ -31,31 +29,24 @@ if (script.canUse('@system.file.writeText') && script.canUse('@system.file.readT
 }
 ```
 
-`writeText` 的必需参数是 `uri`、`text`；默认使用 UTF-8，`append: true` 表示追加到末尾。`readText` 接收 `uri`，在成功回调的 `text` 字段中返回内容。可选 `encoding` 指定文本编码。
+* `writeText` 必填 `uri` 和 `text`（默认 UTF-8，传 `append: true` 可追加到文件末尾）。
+* `readText` 必填 `uri`，成功后在 `result.text` 里拿到文本内容（可用 `encoding` 指定编码）。
 
-## 查看文件和目录
+## 常用文件与目录操作
 
-| 方法 | 主要参数 | 成功结果 |
+| 方法 | 常用参数 | 作用 |
 | --- | --- | --- |
-| `list` | `uri`：目录地址 | `fileList` 数组，条目含 `uri`、`length`、`lastModifiedTime` |
-| `get` | `uri`；可选 `recursive` | 文件元信息，包括 `type`、`length`；目录可返回 `subFiles` |
-| `access` | `uri` | 存在时进入成功回调，否则进入失败回调 |
-| `mkdir` | `uri`；可选 `recursive` | 创建目录；递归选项可创建缺失的父目录 |
+| `list` | `uri`（目录路径） | 列出目录内容，返回 `fileList`（含 `uri`、`length`、`lastModifiedTime`） |
+| `get` | `uri`、可选 `recursive` | 获取文件信息（`type`、`length` 等） |
+| `access` | `uri` | 检查文件是否存在（存在走 `success`，不存在走 `fail`） |
+| `mkdir` | `uri`、可选 `recursive` | 创建目录（`recursive: true` 可自动建父目录） |
+| `copy` / `move` | `srcUri`、`dstUri` | 复制或移动文件 |
+| `delete` | `uri` | 删除单个文件 |
+| `rmdir` | `uri`、可选 `recursive` | 删除目录（`recursive: true` 会删掉里面所有内容，务必限定在自己的目录内） |
 
-文件大小 `length` 的单位是字节。读取失败时，根据错误码和提示检查文件是否存在、路径是否正确以及存储状态。
+## 读写二进制文件
 
-## 复制、移动和删除
+* `writeArrayBuffer`：传入 `uri` 和 `buffer`（`Uint8Array`），可用 `position` 指定偏移或 `append: true` 追加。
+* `readArrayBuffer`：传入 `uri`，可用 `position` 和 `length` 指定读取范围，成功回调里的 `buffer` 为 `Uint8Array`。大文件建议分段读取，避免占满手环内存。
 
-`copy`、`move` 使用 `srcUri` 和 `dstUri` 表示源地址和目标地址。`delete` 使用 `uri` 删除文件；`rmdir` 使用 `uri` 删除目录，`recursive: true` 会连同子内容删除。
-
-覆盖或删除用户内容前先确认目标，将递归操作限定在脚本自己的目录中。重命名 JSLab 的脚本文件时，使用文件管理或同步器，以便同时迁移它的数据和配置。
-
-## 二进制读写
-
-`writeArrayBuffer` 接收 `uri`、`buffer`，其中 `buffer` 为 `Uint8Array`。可用 `position` 指定写入偏移，或用 `append` 追加。
-
-`readArrayBuffer` 接收 `uri`，可用 `position` 和 `length` 指定读取范围，成功结果的 `buffer` 为 `Uint8Array`。
-
-大文件分段处理可以减少内存占用。每个异步步骤都应处理失败，依赖新文件内容的操作放在写入成功的回调中。
-
-接口与支持明细：[小米文件存储文档](https://iot.mi.com/vela/quickapp/zh/features/data/file.html)。
+官方参考：[小米文件存储文档](https://iot.mi.com/vela/quickapp/zh/features/data/file.html)。

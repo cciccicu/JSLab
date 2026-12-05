@@ -1,12 +1,12 @@
 # 网络请求与连接状态
 
-> 最低支持版本：JSLab 2.0.0。本页的请求参数、网络查询和网络订阅均适用；实际连接能力取决于设备固件与网络。
+`system.http.request()` 用来发 HTTP 请求（兼容小米的 `fetch.fetch()` 接口），`system.network` 用来查看当前网络类型。
 
-`system.http.request()` 通过设备原生网络能力向服务器请求数据，对应小米的 `fetch.fetch()`。
+在 JSLab 内运行脚本时，`system.http.request()` 会自动跟随 **设置 > 传输方式**：选 `fetch` 直连时走设备原生网络，选 `JSLabSync` 网络桥接时经配套端转发（`responseType` 为 `file` 或 `arraybuffer` 时仍走原生 `fetch`）。独立打包的 RPK 则始终使用设备原生网络。
 
-## 发送一次请求
+## 发送 GET 请求
 
-下面的 `example.com` 地址仅用于说明写法，请替换为你准备使用的接口。只有服务器实际提供相应数据时，脚本才能得到预期结果。
+把下面示例里的 `example.com` 换成你实际要请求的接口地址：
 
 ```js
 if (script.canUse('@system.fetch.fetch')) {
@@ -16,7 +16,7 @@ if (script.canUse('@system.fetch.fetch')) {
     responseType: 'json',
     success: response => {
       if (response.code < 200 || response.code >= 300) {
-        console.error('服务器返回状态', response.code);
+        console.error('服务器返回异常状态', response.code);
         return;
       }
       console.log('结果', response.data);
@@ -26,24 +26,11 @@ if (script.canUse('@system.fetch.fetch')) {
 }
 ```
 
-`success` 返回 HTTP 响应。先检查 `response.code`，再按目标服务的格式读取 `response.data`；连接失败等传输错误由 `fail` 处理。
+收到响应后，先检查 HTTP 状态码 `response.code`（200–299 通常表示成功），再读取 `response.data`。断网或超时会进入 `fail`。
 
-## 请求参数与响应字段
+## 发送 POST（JSON）请求
 
-| 请求参数 | 用途 |
-| --- | --- |
-| `url` | 完整的请求地址，必填 |
-| `method` | 请求方法，默认 `GET`，也可使用 `POST`、`PUT`、`DELETE` 等 |
-| `header` | 请求头对象，字段名是单数 `header` |
-| `data` | 请求数据，可以是字符串、对象或 ArrayBuffer |
-| `responseType` | 指定 `text`、`json`、`file` 或 `arraybuffer` |
-| `success`、`fail`、`complete` | 处理完成结果、失败和结束 |
-
-成功结果包含 `code`、`data`、`headers`，响应头字段是复数 `headers`。指定 `responseType: 'json'` 后按对象读取；指定 `text` 时读取字符串；指定 `file` 时，`data` 是临时文件地址。
-
-## 发送 JSON 数据
-
-发送 JSON 时，明确设置请求头，并把对象序列化成字符串：
+提交 JSON 数据时，用 `JSON.stringify()` 把对象转成字符串，并在 `header` 里写上 `Content-Type`：
 
 ```js
 if (script.canUse('@system.fetch.fetch')) {
@@ -59,20 +46,22 @@ if (script.canUse('@system.fetch.fetch')) {
 }
 ```
 
-普通对象通常按表单方式编码。发送 JSON 时，先用 `JSON.stringify()` 序列化，再设置对应的 `Content-Type`。请求地址、字段和鉴权方式以目标接口为准。
+## 常用参数与返回字段
 
-## 查询网络类型
+| 参数 | 说明 |
+| --- | --- |
+| `url` | 完整请求地址（必填） |
+| `method` | 请求方式，默认 `'GET'`，也支持 `'POST'`、`'PUT'`、`'DELETE'` 等 |
+| `header` | 请求头对象（注意是**单数** `header`） |
+| `data` | 发送的数据（字符串、对象或 ArrayBuffer） |
+| `responseType` | 期望返回格式：`'text'`、`'json'`、`'file'` 或 `'arraybuffer'` |
+| `success` / `fail` / `complete` | 成功、失败与结束回调 |
 
-`system.network.getType({ success, fail })` 的结果字段为 `type`，可能是 `wifi`、`bluetooth`、`none`、移动网络类型或其他值。
+成功回调对象包含 `code`（状态码）、`data`（响应内容）和 `headers`（响应头，注意是**复数** `headers`）。当 `responseType` 为 `'file'` 时，`data` 是一个临时文件路径。
 
-监听变化使用 `system.network.subscribe({ callback, fail })`，`callback` 同样收到含 `type` 的对象。用完后调用 `system.network.unsubscribe()`；重复订阅可能替换之前的监听。
+## 查询或监听网络类型
 
-网络类型用于显示当前连接方式；请求是否成功通过 `success` 和 `fail` 判断。
+* `system.network.getType({ success, fail })`：在 `success` 里拿到 `{ type }`（常见值有 `'wifi'`、`'bluetooth'`、`'none'` 等）。
+* `system.network.subscribe({ callback, fail })`：网络切换时触发 `callback`，不用时调用 `system.network.unsubscribe()` 取消监听。
 
-## 将结果显示在界面中
-
-把请求放在按钮回调或初始化步骤中，收到结果后修改 `ui.signal`。`ui.render` 的界面生成函数会随刷新重复执行，适合读取状态并生成界面描述。
-
-等待期间设置忙碌状态，防止连续点击重复提交。较大的结果只保留和显示需要的字段，长列表分批展示。
-
-接口与支持明细：[数据请求](https://iot.mi.com/vela/quickapp/zh/features/network/fetch.html)、[网络信息](https://iot.mi.com/vela/quickapp/zh/features/system/network.html)。
+官方参考：[数据请求](https://iot.mi.com/vela/quickapp/zh/features/network/fetch.html) · [网络信息](https://iot.mi.com/vela/quickapp/zh/features/system/network.html)。

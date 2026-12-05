@@ -1,8 +1,6 @@
 # 设备信息与存储容量
 
-> 最低支持版本：JSLab 2.0.0。本页所有接口均适用；返回字段和权限要求仍取决于设备固件。
-
-`system.device` 可以读取设备型号、屏幕信息和存储容量。多数方法接收一个包含 `success`、`fail`、`complete` 的对象，结果在回调中取得。
+`system.device` 用来查询手环型号、屏幕尺寸和剩余存储空间。
 
 ## 读取设备信息
 
@@ -19,20 +17,21 @@ if (script.canUse('@system.device.getInfo')) {
 }
 ```
 
-常用结果如下。部分字段只在较新的系统上提供，读取可选字段时应允许它缺失。
+常用返回字段（部分字段仅在较新系统上提供，读取前建议判空）：
 
-| 字段 | 含义 |
+| 字段 | 说明 |
 | --- | --- |
-| `brand`、`manufacturer`、`model`、`product` | 品牌、厂商、型号和产品代号 |
+| `brand`、`manufacturer`、`model`、`product` | 品牌、厂商、型号与产品代号 |
 | `osType`、`osVersionName`、`osVersionCode` | 系统类型和版本 |
-| `platformVersionName`、`platformVersionCode`、`APILevel` | 运行平台版本与接口级别 |
+| `platformVersionName`、`platformVersionCode`、`APILevel` | 平台版本与接口级别 |
 | `language`、`region` | 系统语言和地区 |
-| `screenWidth`、`screenHeight` | 屏幕宽度和高度 |
-| `screenShape`、`deviceType` | 屏幕形状和设备类型 |
+| `screenWidth`、`screenHeight`、`screenShape`、`deviceType` | 屏幕宽高、形状与设备类型 |
 
-为界面组件计算宽度时，使用已扣除屏幕安全边距的 `ui.getWidth()`；嵌套布局还要扣除父容器的内边距和间距。详见 [制作交互界面](ui-api.md)。
+> 如果只是为了给 UI 排版算宽度，不要用 `screenWidth`，直接用已经扣掉安全边距的 `ui.getWidth()`，见 [页面布局与屏幕适配](ui-layout.md)。
 
-## 查看存储空间
+## 查询存储空间
+
+`getTotalStorage()` 和 `getAvailableStorage()` 分别返回总空间和剩余空间（单位为字节）：
 
 ```js
 if (script.canUse('@system.device.getAvailableStorage')) {
@@ -46,12 +45,9 @@ if (script.canUse('@system.device.getAvailableStorage')) {
 }
 ```
 
-`getTotalStorage()` 返回 `totalStorage`，`getAvailableStorage()` 返回 `availableStorage`，分别表示设备的总存储空间和可用存储空间，单位为字节。
+## 其他常用方法
 
-## 设备标识与语言
+* `getDeviceId()` / `getSerial()`：分别读取 `deviceId` 和 `serial`。受设备授权限制，普通脚本通常用不到，也不要打印到公开日志或分享出去。
+* 如果只需要语言和地区，直接同步调用 `script.locale()` 即可，比请求整份设备信息更轻快。
 
-`getDeviceId()` 的结果字段为 `deviceId`，`getSerial()` 的结果字段为 `serial`。这些标识受设备支持和授权约束，普通工具通常不需要读取，更不应把它们写入公开日志或市场作品。
-
-只需要语言和地区时，可以同步调用 `script.locale()`，读取 `language`、`countryOrRegion`，无需为了这两个值请求全部设备信息。
-
-接口与支持明细：[小米设备信息文档](https://iot.mi.com/vela/quickapp/zh/features/basic/device.html)。
+官方参考：[小米设备信息文档](https://iot.mi.com/vela/quickapp/zh/features/basic/device.html)。

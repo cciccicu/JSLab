@@ -10,7 +10,7 @@
 | 设备端 | [文件与编辑器](guide/watch-guide.md) · [常见问题](guide/troubleshooting.md) |
 | 云端与同步 | [云账户与云空间](guide/cloud-guide.md) · [手机与 AstroBox](guide/sync-guide.md) · [AI 辅助编写](guide/ai-guide.md) |
 | 分享与导出 | [JS 市场](guide/market-guide.md) · [独立快应用](guide/rpk-guide.md) |
-| 编写脚本 | [脚本基础](guide/script-basics.md) · [数据与设置](guide/script-storage.md) · [运行环境](guide/runtime-api.md) · [交互界面](guide/ui-api.md) · [显示图片](guide/ui-images.md) · [绘制画布](guide/ui-canvas.md) |
+| 编写脚本 | [脚本基础](guide/script-basics.md) · [数据与设置](guide/script-storage.md) · [对话框与输入](guide/runtime-api.md) · [界面入门](guide/ui-api.md) · [布局与适配](guide/ui-layout.md) · [组件与事件](guide/ui-components.md) · [显示图片](guide/ui-images.md) · [绘制画布](guide/ui-canvas.md) |
 | 系统接口 | [接口总览](guide/system-api.md) · [设备信息](guide/device-info.md) · [文件](guide/files.md) · [HTTP](guide/http.md) · [文件传输](guide/file-transfer.md) · [配套端通信](guide/companion.md) · [屏幕与电池](guide/display-battery.md) · [传感器与定位](guide/sensors-location.md) · [媒体](guide/media.md) · [摘要与事件](guide/crypto-events.md) |
 | 了解 JSLab | [运行器、编辑器与独立打包原理](guide/how-jslab-works.md) |
 

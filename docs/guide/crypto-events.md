@@ -1,12 +1,10 @@
 # 摘要、编码与公共事件
 
-> 最低支持版本：JSLab 2.0.0。使用 `script.canUse()` 查询设备对摘要、Base64、密码算法和公共事件接口的支持。
+`system.crypto` 负责哈希摘要、Base64 编解码和加解密，`system.events` 用来订阅或发送应用间的公共事件。
 
-`system.crypto` 处理摘要和编码，`system.events` 订阅或发送公共事件。
+## 计算摘要与 Base64 编解码
 
-## 计算内容摘要
-
-摘要可以用来比较内容是否变化。`hashDigest` 是同步方法，直接返回字符串，不使用成功回调。
+`hashDigest`、`btoa`、`atob` 都是**同步方法**，直接返回字符串：
 
 ```js
 if (script.canUse('@system.crypto.hashDigest')) {
@@ -14,10 +12,6 @@ if (script.canUse('@system.crypto.hashDigest')) {
   console.log('摘要', digest);
 }
 ```
-
-输入可使用 `data`（字符串或 `Uint8Array`），或者用 `uri` 指向文件。`algo` 默认 `SHA256`，还支持 `MD5`、`SHA1`、`SHA512`。摘要用于计算内容指纹、比较内容是否相同；内容加密使用下文的加解密接口。
-
-## Base64 编码与解码
 
 ```js
 if (script.canUse('@system.crypto.btoa') && script.canUse('@system.crypto.atob')) {
@@ -27,22 +21,13 @@ if (script.canUse('@system.crypto.btoa') && script.canUse('@system.crypto.atob')
 }
 ```
 
-`btoa` 把二进制字符串编码为 Base64，`atob` 解码，两者同步返回字符串。Base64 可直接解码恢复原文，适合传输二进制内容；需要保密时使用加密接口。处理中文等 Unicode 文本时，先按 UTF-8 等约定编码转换为字节，再进行 Base64 编码。
+* `hashDigest` 支持 `data`（字符串或 `Uint8Array`）或 `uri`（文件路径），`algo` 默认 `'SHA256'`，也支持 `'MD5'`、`'SHA1'`、`'SHA512'`。
+* `btoa` / `atob` 处理的是单字节字符串，直接编解码中文前需先转成 UTF-8 字节；Base64 不是加密，敏感内容请使用加解密接口。
+* 异步密码接口（通过 `success` / `fail` 回调返回）：`hmacDigest`（HMAC 摘要）、`sign` / `verify`（签名与验签）、`encrypt` / `decrypt`（RSA / AES 加解密）。详细参数见下方官方文档。
 
-## 其他密码算法接口
+## 订阅与发送公共事件
 
-| 方法 | 主要输入 | 成功结果 |
-| --- | --- | --- |
-| `hmacDigest` | `data`、`key`、可选 `algo` | 回调中的 `data` 为摘要 |
-| `sign` | `data` 或 `uri`、`privateKey`、可选 `algo` | 回调中的 `data` 为签名 |
-| `verify` | `data` 或 `uri`、`publicKey`、`signature`、可选 `algo` | 回调直接收到布尔值 |
-| `encrypt`、`decrypt` | `data`、`key`、`algo`、可选 `options` | 回调中的 `data` 为处理结果 |
-
-这些方法使用 `success`、`fail` 回调。加解密支持 RSA、AES，参数、密钥编码、模式和初始向量必须与通信对端一致。接入时使用自己的密钥，并按 [小米密码算法文档](https://iot.mi.com/vela/quickapp/zh/features/security/crypto.html) 核对完整参数。
-
-## 订阅和取消公共事件
-
-`system.events.subscribe()` 返回数字订阅 ID；订阅失败可能返回 `undefined`。保留这个 ID，之后通过 `unsubscribe({ id })` 取消。
+`system.events.subscribe()` 会返回一个数字 ID（失败时返回 `undefined`）。**数字 `0` 也可能是有效 ID**，所以要用 `id !== undefined` 判断是否成功，并在不用时用这个 ID 取消订阅：
 
 ```js
 if (script.canUse('@system.event.subscribe') && script.canUse('@system.event.unsubscribe')) {
@@ -65,12 +50,6 @@ if (script.canUse('@system.event.subscribe') && script.canUse('@system.event.uns
 }
 ```
 
-数字 ID 为 0 时也可能有效，使用 `subscriptionId !== undefined` 判断是否订阅成功。示例中先点停止监听，再离开脚本。
+发送自定义事件用 `system.events.publish({ eventName, params })`。请给自己定义的事件名加专属前缀，不要占用系统保留的 `usual.event.*`。
 
-## 发送自定义事件
-
-`system.events.publish()` 接收 `eventName`，事件内容放入 `options.params`。系统的 `usual.event.*` 名称是保留事件，不用于自定义发布。
-
-接收回调可包含 `params` 和发送者 `package`。公共事件在应用之间传递，接收时通过发送者包名和数据结构识别消息。
-
-接口与支持明细：[密码算法](https://iot.mi.com/vela/quickapp/zh/features/security/crypto.html)、[公共事件](https://iot.mi.com/vela/quickapp/zh/features/system/event.html)。
+官方参考：[密码算法](https://iot.mi.com/vela/quickapp/zh/features/security/crypto.html) · [公共事件](https://iot.mi.com/vela/quickapp/zh/features/system/event.html)。

@@ -18,12 +18,14 @@ const DOCS = [
   { group: 'tools-support', slug: 'ai-guide', title: '使用 AI 生成和改写代码', description: '选择生成方式、描述需求、检查结果，也可下载提示词供其他 AI 使用。' },
   { group: 'sharing', slug: 'market-guide', title: '发现与分享市场作品', description: '浏览、下载、点赞、提交审核，以及更新或撤下自己的作品。' },
   { group: 'sharing', slug: 'rpk-guide', title: '导出为独立应用', description: '将已保存的脚本打包为 RPK，选择设备、保存签名并安装更新。' },
-  { group: 'script-api', slug: 'script-basics', title: '脚本基础与运行控制', description: '了解可用对象、异步操作、日志、重新运行和退出。' },
-  { group: 'script-api', slug: 'script-storage', title: '保存数据与设置', description: '让脚本记住记录和偏好，理解文件名、备份与删除的关系。' },
-  { group: 'script-api', slug: 'runtime-api', title: '对话框与用户输入', description: '询问文字或数字、选择选项和确认操作，正确处理取消。' },
-  { group: 'script-api', slug: 'ui-api', title: '制作交互界面', description: '排列文字和按钮，用状态、开关、滑块和二维码构建小工具。' },
-  { group: 'script-api', slug: 'ui-images', title: '显示图片', description: '显示本地或网络图片，用简短的 Base64 示例添加小图标。' },
-  { group: 'script-api', slug: 'ui-canvas', title: '绘制画布', description: '创建画布、绘制图形、提交显示，并读取或复制像素。' },
+  { group: 'script-api', slug: 'script-basics', title: '脚本基础与运行控制', description: '了解内置对象、异步写法、日志输出、重载和退出。' },
+  { group: 'script-api', slug: 'script-storage', title: '保存数据与设置', description: '用 script.data 和 script.config 让脚本记住记录与偏好。' },
+  { group: 'script-api', slug: 'runtime-api', title: '对话框与用户输入', description: '弹出提示、确认、文字/数字输入和选择框，正确处理取消操作。' },
+  { group: 'script-api', section: 'ui-guide', slug: 'ui-api', title: '界面入门与状态更新', description: '用 ui.render 和 ui.signal 构建会随数据自动刷新的界面。' },
+  { group: 'script-api', section: 'ui-guide', slug: 'ui-layout', title: '页面布局与屏幕适配', description: '用横排、竖排与叠放组织界面，适配手环 Pro 与 REDMI Watch。' },
+  { group: 'script-api', section: 'ui-guide', slug: 'ui-components', title: '常用组件与交互事件', description: '文字、按钮、开关、滑块、进度条、网格、二维码及点击长按事件。' },
+  { group: 'script-api', section: 'ui-guide', slug: 'ui-images', title: '显示图片', description: '显示本地或网络图片，或用 Base64 直接嵌入小图标。' },
+  { group: 'script-api', section: 'ui-guide', slug: 'ui-canvas', title: '绘制画布', description: '在画布上绘制图形与像素，提交并刷新显示。' },
   { group: 'system-api', slug: 'system-api', title: '设备接口使用说明', description: '先了解能力检查、参数与回调，以及 JSLab 和小米接口的对应关系。' },
   { group: 'system-api', section: 'system-device', slug: 'device-info', title: '设备信息与存储容量', description: '读取型号、屏幕信息和可用空间，区分屏幕尺寸与界面内容宽度。' },
   { group: 'system-api', section: 'system-device', slug: 'files', title: '读写与管理文件', description: '使用本地文件地址读写文字和二进制内容，管理文件与目录。' },
@@ -37,6 +39,7 @@ const DOCS = [
   { group: 'about-jslab', slug: 'how-jslab-works', title: '了解 JSLab 原理', description: '深入脚本运行器与原生 UI、设备端增量编辑器、独立快应用打包的实现与设计取舍。' }
 ];
 const DOC_SECTIONS = [
+  { id: 'ui-guide', group: 'script-api', title: '制作界面' },
   { id: 'system-device', group: 'system-api', title: '设备与文件' },
   { id: 'system-network', group: 'system-api', title: '网络与通信' },
   { id: 'system-hardware', group: 'system-api', title: '传感器与媒体' },
@@ -108,7 +111,13 @@ function registerDocsPages(ctx, options, view) {
       const excerpt = doc.source.slice(position, position + 160).replace(/[#`*\n\r]+/g, ' ').trim();
       return `<li class="jslab-cloud-docs-item"><p class="small text-body-secondary mb-1">${escapeHtml(groupFor(doc).title)}</p><h2 class="h5">${articleLink(doc)}</h2><p>${escapeHtml(doc.description)}</p><p class="small text-body-secondary mb-0">${escapeHtml(excerpt)}…</p></li>`;
     };
-    const categories = DOC_GROUPS.map(group => `<section class="jslab-cloud-docs-category" aria-labelledby="group-${group.id}"><h2 id="group-${group.id}" class="h4">${escapeHtml(group.title)}</h2><p class="text-body-secondary">${escapeHtml(group.id === 'getting-started' ? '选择版本、安装应用，再完成第一次运行。' : group.description)}</p><ul class="list-unstyled">${documents.filter(doc => doc.group === group.id).map(doc => `<li><h3 class="h6">${articleLink(doc)}</h3><p class="small text-body-secondary">${escapeHtml(doc.description)}</p></li>`).join('')}</ul></section>`).join('');
+    const categories = DOC_GROUPS.map(group => {
+      const articles = documents.filter(doc => doc.group === group.id);
+      const renderItem = doc => `<li><h3 class="h6">${articleLink(doc)}</h3><p class="small text-body-secondary">${escapeHtml(doc.description)}</p></li>`;
+      const topList = articles.filter(doc => !doc.section).map(renderItem).join('');
+      const sectionBlocks = DOC_SECTIONS.filter(section => section.group === group.id).map(section => `<div class="mt-3"><p class="small fw-semibold text-body-secondary mb-2">${escapeHtml(section.title)}</p><ul class="list-unstyled">${articles.filter(doc => doc.section === section.id).map(renderItem).join('')}</ul></div>`).join('');
+      return `<section class="jslab-cloud-docs-category" aria-labelledby="group-${group.id}"><h2 id="group-${group.id}" class="h4">${escapeHtml(group.title)}</h2><p class="text-body-secondary">${escapeHtml(group.id === 'getting-started' ? '选择版本、安装应用，再完成第一次运行。' : group.description)}</p>${topList ? `<ul class="list-unstyled">${topList}</ul>` : ''}${sectionBlocks}</section>`;
+    }).join('');
     const start = `<nav class="jslab-cloud-docs-start" aria-label="按使用目标开始阅读"><h2 class="h5">从这里开始</h2><ul class="list-unstyled mb-0"><li><a href="/jslab-cloud/docs/installation">第一次接触 JSLab</a><span>选择版本并安装</span></li><li><a href="/jslab-cloud/docs/watch-guide">已经在设备上使用</a><span>查找操作与设置</span></li><li><a href="/jslab-cloud/docs/cloud-guide">想在手机或电脑上编辑</a><span>连接、保存与同步</span></li><li><a href="/jslab-cloud/docs/script-basics">准备编写自己的脚本</a><span>从基础到接口参考</span></li></ul></nav>`;
     const content = `${header(query ? '搜索帮助文档' : 'JSLab 帮助与使用指南', query ? `搜索“${query}”的结果` : '从日常使用到编写脚本，找到你需要的操作步骤与接口说明。')}${query ? `<p role="status">找到 ${results.length} 篇相关文档。 <a href="/jslab-cloud/docs">清除搜索</a></p><ul class="list-unstyled jslab-cloud-docs-list">${results.map(searchItem).join('') || '<li>没有找到相关文档，请尝试其他关键词。</li>'}</ul>` : `${start}<div class="jslab-cloud-docs-categories">${categories}</div>`}`;
     return page(req, res, layout(content, null, query), 'JSLab 帮助与使用指南');
@@ -121,7 +130,8 @@ function registerDocsPages(ctx, options, view) {
     res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
     if (name === 'jslab-ai-prompt.md') {
       res.setHeader('Cache-Control', 'no-cache');
-      return res.send(buildAiPromptMarkdown(req.query?.version === '1' ? 1 : req.query?.version === '2' ? 2 : LATEST_PROMPT_VERSION));
+      const requested = Number(req.query?.version);
+      return res.send(buildAiPromptMarkdown([1, 2, 3].includes(requested) ? requested : LATEST_PROMPT_VERSION));
     }
     return res.send(fs.readFileSync(path.join(root, name), 'utf8'));
   });
@@ -129,8 +139,8 @@ function registerDocsPages(ctx, options, view) {
   ctx.routes.frontend.get('/docs/:slug', (req, res) => {
     const doc = documents.find(item => item.slug === req.params.slug);
     if (!doc) return res.status(404).send('未找到文档');
-    const sections = doc.headings.filter(item => item.level === 2);
-    const toc = sections.length ? `<details class="jslab-cloud-docs-outline"><summary><span>本页目录</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary><nav class="jslab-cloud-docs-toc" aria-label="本页目录"><ul>${sections.map(item => `<li><a href="#${item.id}">${escapeHtml(item.title)}</a></li>`).join('')}</ul></nav></details>` : '';
+    const sections = doc.headings.filter(item => item.level === 2 || item.level === 3);
+    const toc = sections.length ? `<details class="jslab-cloud-docs-outline"><summary><span>本页目录</span><i class="bi bi-chevron-down" aria-hidden="true"></i></summary><nav class="jslab-cloud-docs-toc" aria-label="本页目录"><ul>${sections.map(item => `<li${item.level === 3 ? ' style="padding-left:0.9rem"' : ''}><a href="#${item.id}">${escapeHtml(item.title)}</a></li>`).join('')}</ul></nav></details>` : '';
     const index = documents.indexOf(doc);
     const previous = documents[index - 1];
     const next = documents[index + 1];
