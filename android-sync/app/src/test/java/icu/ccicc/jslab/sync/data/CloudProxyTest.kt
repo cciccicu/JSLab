@@ -25,28 +25,27 @@ class CloudProxyTest {
         }
     }
 
-    @Test fun `source APIs lift size caps while ordinary APIs retain them`() = runTest {
-        val routes = listOf("scripts", "scripts/a", "market/submit", "market/12/source", "ai/generate")
-        routes.forEach { route ->
-            assertTrue(CloudProxy.carriesSource("/api/cloud/device/$route"))
-            assertTrue(CloudProxy.carriesSource("/jslab-cloud/api/cloud/$route"))
-        }
-        assertFalse(CloudProxy.carriesSource("/api/cloud/device/entitlements"))
-        assertFalse(CloudProxy.carriesSource("/unrelated/scripts"))
+    @Test fun `relaxed proxy supports custom headers, PATCH, and unified 4 MiB body cap`() = runTest {
         val proxy = CloudProxy()
         MockWebServer().use { server ->
             val large = "中".repeat(70_000)
             server.enqueue(MockResponse().setBody(large))
-            val response = proxy.forward(json("url" to server.url("/api/cloud/device/scripts").toString(), "method" to "PUT", "body" to large))
+            val response = proxy.forward(json(
+                "url" to server.url("/api/custom/endpoint").toString(),
+                "method" to "PATCH",
+                "headers" to json("X-Custom-Header" to "ok", "Accept" to "application/json"),
+                "body" to large
+            ))
             assertEquals(large, response.getString("body"))
-            server.takeRequest()
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/api/cloud/device/entitlements").toString(), "method" to "POST", "body" to large)) }.isFailure)
-            server.enqueue(MockResponse().setBody(large))
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/api/cloud/device/entitlements").toString())) }.isFailure)
+            val sent = server.takeRequest()
+            assertEquals("PATCH", sent.method)
+            assertEquals("ok", sent.getHeader("X-Custom-Header"))
+            val tooLarge = "x".repeat(4 * 1024 * 1024 + 1)
+            assertTrue(runCatching { proxy.forward(json("url" to server.url("/api/custom").toString(), "method" to "POST", "body" to tooLarge)) }.isFailure)
         }
     }
 
-    @Test fun `redirects do not leak credentials and headers are allowlisted`() = runTest {
+    @Test fun `redirects do not leak credentials and sensitive headers remain blocked`() = runTest {
         MockWebServer().use { server ->
             val proxy = CloudProxy()
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "https://example.invalid/private"))
@@ -55,7 +54,8 @@ class CloudProxyTest {
             server.takeRequest()
             assertEquals(1, server.requestCount)
             assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "headers" to json("Cookie" to "secret"))) }.isFailure)
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "method" to "PATCH")) }.isFailure)
+            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "headers" to json("Host" to "evil.test"))) }.isFailure)
+            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "method" to "TRACE")) }.isFailure)
             server.enqueue(MockResponse().setBody("{}"))
             proxy.forward(json("url" to server.url("/").toString()))
             assertNull(server.takeRequest().getHeader("Authorization"))

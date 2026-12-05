@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
 
 use astrobox_ng_wit::astrobox::psys_host::device::{self, DeviceInfo};
 use astrobox_ng_wit::astrobox::psys_host::dialog::{
@@ -16,7 +15,8 @@ use astrobox_ng_wit::astrobox::psys_host::ui_v3::{
 };
 use astrobox_ng_wit::exports::astrobox::psys_plugin::event_v3::{EventType, Guest as EventGuest};
 use astrobox_ng_wit::exports::astrobox::psys_plugin::lifecycle::Guest as LifecycleGuest;
-use waki::{Client as HttpClient, Method as HttpMethod};
+mod cloud_proxy;
+use cloud_proxy::forward_cloud_request;
 
 const PACKAGE_NAME: &str = "icu.ccicc.jslab";
 const PROTOCOL_VERSION: u64 = 2;
@@ -29,8 +29,6 @@ const DISCOVERY_RETRY_PREFIX: &str = "jslab-discovery:";
 const DISCOVERY_RETRY_DELAY_MS: u64 = 2_000;
 const MAX_DISCOVERY_ATTEMPTS: u32 = 15;
 const CONNECT_TIMER_PREFIX: &str = "jslab-connect:";
-const MAX_CLOUD_REQUEST_BYTES: usize = 64 * 1024;
-const MAX_CLOUD_RESPONSE_BYTES: usize = 128 * 1024;
 
 struct Plugin;
 
@@ -228,7 +226,7 @@ impl Default for AppState {
             editor_kind: EditorKind::Script,
             storage_base: String::new(),
             storage_device: None,
-            status: "正在发现设备".into(),
+            status: "点击「开启同步」连接手环".into(),
             error: None,
             busy: false,
             request_sequence: 0,
@@ -411,6 +409,7 @@ fn render(element_id: &str) {
     let view = snapshot();
     let device_online = view.selected_device.is_some();
     let connected = view.channel_ready;
+    let connecting = view.busy && !connected;
     let editor_open = view.selected_file.is_some() || (view.editor_kind == EditorKind::ScriptData && !view.editor_name.is_empty());
     let fonts_page = FONT_CHANGE_ENABLED && view.active_page == ActivePage::Fonts;
 
@@ -461,11 +460,16 @@ fn render(element_id: &str) {
             20,
         ))
         .child(status_badge);
+    let sync_action = if connected {
+        "刷新设备"
+    } else if connecting {
+        "连接中"
+    } else {
+        "开启同步"
+    };
     let header_actions = action_grid()
         .child(page_action.width_full())
-        // Refresh is the recovery action for a stalled handshake, so it must
-        // remain clickable while another request is marked busy.
-        .child(button("刷新设备", "device-refresh", false, false).width_full());
+        .child(button(sync_action, "device-refresh", !connected, connecting).width_full());
     let header = Element::new(ElementType::Div, None)
         .flex()
         .flex_direction(FlexDirection::Column)
@@ -490,7 +494,7 @@ fn render(element_id: &str) {
         .child(label("设备", "#7F8998", 13));
     if view.devices.is_empty() {
         device_row = device_row.child(
-            label("AstroBox 当前没有已连接设备", "#FFB3B3", 14).width_full(),
+            label("开启同步后显示设备", "#C8CED8", 14).width_full(),
         );
     } else {
         for (index, (name, addr)) in view.devices.iter().enumerate() {
@@ -995,17 +999,19 @@ fn decode_interconnect_response(
     Err("Interconnect 信封中没有可用的 JSLab 回包正文".into())
 }
 
-async fn start_device_refresh(force: bool) -> Result<(), String> {
-    if !force && with_state(|state| state.busy || !state.pending.is_empty()) {
-        diagnostic("DISCOVERY deferred while an operation is active");
-        return Ok(());
-    }
-    let (generation, timer_ids) = with_state(|state| {
+async fn start_device_refresh() -> Result<(), String> {
+    let Some((generation, timer_ids)) = with_state(|state| {
+        if state.busy && !state.channel_ready {
+            return None;
+        }
         state.discovery_generation = state.discovery_generation.wrapping_add(1);
         let generation = state.discovery_generation;
         let timer_ids = invalidate_device_session(state);
-        (generation, timer_ids)
-    });
+        state.busy = true;
+        Some((generation, timer_ids))
+    }) else {
+        return Ok(());
+    };
     clear_request_timers(timer_ids).await;
     diagnostic(format!("DISCOVERY start generation={generation}"));
     refresh_devices(generation, 1).await
@@ -1042,7 +1048,9 @@ async fn refresh_devices(generation: u64, attempt: u32) -> Result<(), String> {
         let changed = selected != previous;
         state.selected_device = selected.clone();
         let timer_ids = if changed {
-            invalidate_device_session(state)
+            let timers = invalidate_device_session(state);
+            state.busy = true;
+            timers
         } else {
             Vec::new()
         };
@@ -1060,7 +1068,7 @@ async fn refresh_devices(generation: u64, attempt: u32) -> Result<(), String> {
                 "未发现已连接设备，请确认 AstroBox 主界面显示已连接".into()
             };
             state.error = None;
-            state.busy = false;
+            state.busy = attempt < MAX_DISCOVERY_ATTEMPTS;
         });
         render_current();
         if attempt < MAX_DISCOVERY_ATTEMPTS {
@@ -1082,8 +1090,9 @@ async fn refresh_devices(generation: u64, attempt: u32) -> Result<(), String> {
 }
 
 async fn select_device(index: usize) -> Result<(), String> {
-    let (addr, timer_ids) = with_state(|state| {
+    let (addr, timer_ids, sync_started) = with_state(|state| {
         let addr = state.devices.get(index).map(|device| device.addr.clone());
+        let sync_started = state.channel_ready;
         let timer_ids = match &addr {
             Some(addr) if state.selected_device.as_deref() != Some(addr) => {
                 state.selected_device = Some(addr.clone());
@@ -1092,10 +1101,14 @@ async fn select_device(index: usize) -> Result<(), String> {
             Some(_) => Vec::new(),
             None => Vec::new(),
         };
-        (addr, timer_ids)
+        (addr, timer_ids, sync_started)
     });
     let addr = addr.ok_or_else(|| "设备已离线，请刷新设备".to_string())?;
     clear_request_timers(timer_ids).await;
+    if !sync_started {
+        set_status("已选择设备，点击「开启同步」连接", false);
+        return Ok(());
+    }
     launch_jslab(&addr).await
 }
 
@@ -1225,101 +1238,6 @@ async fn send_request(action: &str, payload: Value, pending: Pending) -> Result<
     }
     diagnostic(format!("REQUEST send accepted id={id} action={action}"));
     Ok(())
-}
-
-fn cloud_proxy_carries_source(url: &str) -> bool {
-    let path = url.split(['?', '#']).next().unwrap_or(url);
-    let Some((_, route)) = path.rsplit_once("/api/cloud/") else { return false; };
-    let route = route.strip_prefix("device/").unwrap_or(route);
-    // Only source-bearing APIs need larger bodies; retain existing limits elsewhere.
-    route == "scripts" || route.starts_with("scripts/") || route == "market/submit" ||
-        route == "ai/generate" || (route.starts_with("market/") && route.ends_with("/source"))
-}
-
-fn cloud_proxy_request(payload: &Value) -> Result<(HttpMethod, String, Vec<(String, String)>, Vec<u8>), String> {
-    let url = payload
-        .get("url")
-        .and_then(Value::as_str)
-        .ok_or("cloud proxy request is missing url")?;
-    if url.len() > 2_048 {
-        return Err("cloud proxy URL is too long".into());
-    }
-    let method = match payload.get("method").and_then(Value::as_str).unwrap_or("GET") {
-        "GET" => HttpMethod::Get,
-        "POST" => HttpMethod::Post,
-        "PUT" => HttpMethod::Put,
-        "DELETE" => HttpMethod::Delete,
-        _ => return Err("cloud proxy method is not permitted".into()),
-    };
-    let body = payload
-        .get("body")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .as_bytes()
-        .to_vec();
-    if !cloud_proxy_carries_source(url) && body.len() > MAX_CLOUD_REQUEST_BYTES {
-        return Err("cloud proxy request body is too large".into());
-    }
-    let mut headers = Vec::new();
-    if let Some(values) = payload.get("headers").and_then(Value::as_object) {
-        if values.len() > 3 {
-            return Err("cloud proxy has too many headers".into());
-        }
-        for (name, value) in values {
-            let lower = name.to_ascii_lowercase();
-            if lower != "authorization" && lower != "content-type" && lower != "accept" {
-                return Err("cloud proxy header is not permitted".into());
-            }
-            let value = value.as_str().ok_or("cloud proxy header is invalid")?;
-            if value.len() > 1_024 || value.contains('\r') || value.contains('\n') {
-                return Err("cloud proxy header is invalid".into());
-            }
-            headers.push((name.clone(), value.to_string()));
-        }
-    }
-    Ok((method, url.to_string(), headers, body))
-}
-
-fn forward_cloud_request(payload: &Value) -> Result<Value, String> {
-    let (method, url, headers, body) = cloud_proxy_request(payload)?;
-    let carries_source = cloud_proxy_carries_source(&url);
-    let mut request = HttpClient::new().request(method, &url);
-    for (name, value) in headers {
-        request = if name.eq_ignore_ascii_case("authorization") {
-            request.header("Authorization", value)
-        } else if name.eq_ignore_ascii_case("content-type") {
-            request.header("Content-Type", value)
-        } else {
-            request.header("Accept", value)
-        };
-    }
-    let response = request
-        .body(body)
-        .connect_timeout(Duration::from_secs(10))
-        .send()
-        .map_err(|_| "cloud proxy network request failed".to_string())?;
-    let status = response.status_code();
-    let content_type = response
-        .header("content-type")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or("application/octet-stream")
-        .to_string();
-    let mut body = Vec::new();
-    while let Some(mut chunk) = response
-        .chunk(8 * 1024)
-        .map_err(|_| "cloud proxy response read failed".to_string())?
-    {
-        if !carries_source && body.len() + chunk.len() > MAX_CLOUD_RESPONSE_BYTES {
-            return Err("cloud proxy response is too large".into());
-        }
-        body.append(&mut chunk);
-    }
-    let body = String::from_utf8(body).map_err(|_| "cloud proxy response is not UTF-8".to_string())?;
-    Ok(json!({
-        "status": status,
-        "headers": { "content-type": content_type },
-        "body": body,
-    }))
 }
 
 async fn send_cloud_proxy_response(addr: &str, id: &str, result: Result<Value, String>) -> Result<(), String> {
@@ -2249,7 +2167,7 @@ async fn handle_ui_event(event_id: &str, payload: &str) -> Result<(), String> {
         return Ok(());
     }
     if event_id == "device-refresh" {
-        return start_device_refresh(true).await;
+        return start_device_refresh().await;
     }
     if let Some(index) = event_id
         .strip_prefix("device-select:")
@@ -2607,7 +2525,6 @@ impl EventGuest for Plugin {
             match event_type {
                 EventType::InterconnectMessage => process_interconnect_message(&event_payload).await,
                 EventType::Timer => handle_timer(&event_payload).await,
-                EventType::DeviceAction => start_device_refresh(false).await,
                 _ => Ok(()),
             }
         });
@@ -2650,13 +2567,6 @@ impl EventGuest for Plugin {
         with_state(|state| state.element_id = Some(element_id));
         render_current();
 
-        let result = astrobox_ng_wit::block_on(async move {
-            diagnostic("TASK start ui_render discovery");
-            start_device_refresh(false).await
-        });
-        if let Err(error) = result {
-            set_error(error);
-        }
         astrobox_ng_wit::spawn(async move {
             let _ = writer.write(()).await;
         });
@@ -2938,21 +2848,7 @@ mod tests {
         assert_eq!(validate_read_chunk(&result, 0, None).unwrap().0, content);
     }
 
-    #[test]
-    fn cloud_proxy_lifts_body_caps_only_for_source_apis() {
-        for route in ["scripts", "scripts/1", "market/submit", "market/1/source?mine=1", "ai/generate"] {
-            for prefix in ["/api/cloud/", "/jslab-cloud/api/cloud/device/"] {
-                let url = format!("https://example.test{prefix}{route}");
-                assert!(cloud_proxy_carries_source(&url));
-                let request = json!({ "url": url, "method": "POST", "body": "中".repeat(64 * 1024) });
-                assert!(cloud_proxy_request(&request).is_ok());
-            }
-        }
-        let url = "https://example.test/api/cloud/device/entitlements";
-        assert!(!cloud_proxy_carries_source(url));
-        assert!(cloud_proxy_request(&json!({ "url": url, "body": "x".repeat(64 * 1024 + 1) })).is_err());
-        assert!(cloud_proxy_request(&json!({ "url": url, "body": "{}" })).is_ok());
-    }
+
 
     #[test]
     fn rejects_invalid_script_read_progress() {

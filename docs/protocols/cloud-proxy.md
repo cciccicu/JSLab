@@ -18,18 +18,18 @@ Vela 客户端可以直接使用 `@system.fetch` 访问云端，也可以经由 
 
 | 请求 payload 字段 | 含义 |
 | --- | --- |
-| `url` | 手环已解析好的完整云端 URL，最多 2048 个 UTF-8 字节 |
-| `method` | `GET`、`POST`、`PUT` 或 `DELETE`，缺省为 `GET` |
-| `headers` | 可选对象，只接受 `Authorization`、`Content-Type`、`Accept`，名称不区分大小写 |
+| `url` | 完整 HTTP(S) URL，最多 4096 个 UTF-8 字节 |
+| `method` | `GET`、`POST`、`PUT`、`DELETE`、`PATCH` 或 `HEAD`，缺省为 `GET` |
+| `headers` | 可选对象，最多 16 项，单值最多 2048 个 UTF-8 字节，禁止回车/换行及 `Host`、`Cookie`、`Connection`、`Keep-Alive`、`Transfer-Encoding`、`Content-Length`、`Upgrade`、`TE`、`Trailer`、`Proxy-*` 等敏感或逐跳头 |
 | `body` | UTF-8 文本，缺省为空字符串 |
 
-请求头最多 3 项，每项值最多 1024 个 UTF-8 字节，不允许回车或换行。响应结果包含 HTTP `status`、`headers['content-type']` 和 UTF-8 文本 `body`。非成功 HTTP 状态也会返回给设备，由设备解释云端业务错误；网络失败和无法解码的响应通过 RPC 错误返回。
+响应结果包含 HTTP `status`、`headers`（至少包含 `content-type`）和 UTF-8 文本 `body`。非成功 HTTP 状态也会返回给设备，由设备或脚本自行解释业务错误；网络失败和无法解码的响应通过 RPC 错误返回。
 
 设备令牌只随当前请求传递。配套端不持久化、显示或记录 `Authorization` 内容；关闭代理不影响本地脚本同步。
 
 ## 大小与等待期限
 
-普通接口保留请求体 64 KiB、响应体 128 KiB 的检查。携带脚本源码的接口不设代理层固定正文长度上限，包括云文件、市场提交、市场源码和 AI 生成。识别规则支持 `/api/cloud/` 及其 `device/` 前缀；实际可用大小仍受设备内存、互联传输和服务端配置影响。
+代理对单次请求体和响应体统一施加 4 MiB 内存安全上限，不再按路由白名单区分接口类型。实际可用大小仍受设备内存、互联传输和服务端配置影响。
 
 Vela RPC 层普通请求等待 20 秒，AI 生成等待 330 秒。超时后云端任务仍可能继续执行，任务状态和计费结果以云端记录为准；客户端根据业务请求标识和云端结果处理重试。
 
