@@ -43,9 +43,9 @@
         </div>
       </div>
 
-      <!-- 两组符号保持完整按键尺寸，向右滑动进入中文符号区。 -->
-      <scroll if="{{currentState==='symbols'}}" class="keyboard-page-scroll" scroll-x="true" bounces="true">
-        <div static class="symbol-content">
+      <!-- 向右滑动依次进入中文符号区和 Emoji 区。 -->
+      <scroll if="{{currentState==='symbols'}}" class="keyboard-page-scroll" scroll-x="true" bounces="true" @scroll="onSymbolScroll">
+        <div class="symbol-content" style="width: {{symbolContentWidth}}px;">
           <div class="symbol-section">
             <text class="keyboard-section-heading">英文符号</text>
             <div class="symbol-row" for="{{row in keys['enSymbols']}}">
@@ -58,13 +58,22 @@
               <text class="symbol-key" for="{{item in row}}" @click="onSelect(item)">{{item}}</text>
             </div>
           </div>
+          <div class="symbol-section symbol-section-emoji" style="width: {{emojiWidth}}px;">
+            <text class="keyboard-section-heading">Emoji</text>
+            <div class="symbol-row" for="{{row in emojiRows}}">
+              <div class="emoji-offset" style="width: {{emojiLeft}}px;"></div>
+              <text class="symbol-key emoji-key" for="{{item in row}}" tid="value" @click="onSelect(item.value)">{{item.value}}</text>
+            </div>
+          </div>
         </div>
       </scroll>
 
       <!-- JS 页使用不等宽模板键，整页可横向滑动。 -->
       <scroll if="{{currentState==='snippets'}}" class="keyboard-page-scroll" scroll-x="true" bounces="true">
-        <div static class="snippet-content">
-          <div class="snippet-row" for="{{row in keys['snippets']}}">
+        <div class="snippet-content" style="width: {{snippetWidth}}px;">
+          <text if="{{shortcutsLoading}}" class="snippet-empty">正在读取快捷词</text>
+          <text elif="{{snippetRows[0].length === 0}}" class="snippet-empty">暂无 JS 快捷词</text>
+          <div class="snippet-row" for="{{row in snippetRows}}" show="{{!shortcutsLoading}}">
             <text class="snippet-key" for="{{item in row}}" style="width: {{item.width}}px;" @click="onSelect(item.value)">{{item.label}}</text>
           </div>
         </div>
@@ -82,7 +91,8 @@
           </scroll>
           <img if="{{resultList.length > 0}}" class="candidate-expand" src="./assets/horizontal/down2.png" @click="onBtnClick('toggleCandidates')" />
         </div>
-        <img class="delete-button-spaced" src="./assets/horizontal/del.png" @click="onBtnClick('delete')" />
+        <img class="delete-button-spaced" src="./assets/horizontal/del.png" @click="onDeleteClick"
+          @touchstart="startDeleteRepeat" @touchend="stopDeleteRepeat" @touchcancel="stopDeleteRepeat" />
       </div>
 
       <!-- 非中文候选页面固定为 ABC / 中 / 符号 / 123 / 退格，位置永不变化。 -->
@@ -101,7 +111,8 @@
         <text if="{{currentState==='numbers'}}" class="state-button state-button-compact state-button-active" @click="onBtnClick('toggleStateMenu')">123</text>
         <text else class="state-button state-button-compact" @click="goToState('numbers')">123</text>
 
-        <img class="toolbar-delete" src="./assets/horizontal/del.png" @click="onBtnClick('delete')" />
+        <img class="toolbar-delete" src="./assets/horizontal/del.png" @click="onDeleteClick"
+          @touchstart="startDeleteRepeat" @touchend="stopDeleteRepeat" @touchcancel="stopDeleteRepeat" />
       </div>
 
       <!-- 任意当前模式按钮都打开同一五态菜单；蓝色项就是当前页面。 -->
@@ -142,6 +153,17 @@
 <script>
 import vibrator from '@system.vibrator';
 import { SimpleInputMethod } from './assets/dicUtil.js';
+import { SCREEN } from '../../utils/core/screen.js';
+import { showToast } from '../../utils/core/uiFeedback.js';
+import { DEFAULT_SHORTCUT_ROWS, DEFAULT_SHORTCUT_WIDTH, SHORTCUTS_CONFIG_KEY, layoutShortcuts } from './snippets.js';
+import { EMOJI_ROWS } from './emoji.js';
+
+const DELETE_HOLD_DELAY = 400;
+const DELETE_REPEAT_DELAY = 100;
+const EMOJI_START = 1034;
+const EMOJI_KEY_STEP = 56;
+const EMOJI_COLUMNS = EMOJI_ROWS[0].length;
+const EMOJI_WIDTH = EMOJI_COLUMNS * EMOJI_KEY_STEP;
 
 function deleteLast(value) {
   return value ? value.substr(0, value.length - 1) : '';
@@ -164,6 +186,13 @@ export default {
     shiftState: 'off',
     stateMenuVisible: false,
     candidateExpanded: false,
+    symbolContentWidth: EMOJI_START + EMOJI_WIDTH,
+    emojiWidth: EMOJI_WIDTH,
+    emojiLeft: 0,
+    emojiRows: [],
+    snippetRows: DEFAULT_SHORTCUT_ROWS,
+    snippetWidth: DEFAULT_SHORTCUT_WIDTH,
+    shortcutsLoading: false,
     keys: {
       letters: [
         ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -184,40 +213,6 @@ export default {
         ['(', ')', '{', '}', '[', ']', '<', '>', '!', '?', '@'],
         ['.', ',', ':', ';', "'", '"', '`', '#', '$', '%', '\\'],
         ['=', '/', '+', '-', '*', '_', '&', '|', '^', '~']
-      ],
-      snippets: [
-        [
-          { label: 'console.log(', value: 'console.log(', width: 138 },
-          { label: 'console.error(', value: 'console.error(', width: 148 },
-          { label: 'const value =', value: 'const value = ', width: 138 },
-          { label: 'let value =', value: 'let value = ', width: 126 },
-          { label: 'function', value: 'function name() {\n  \n}', width: 112 },
-          { label: 'arrow function', value: '() => {\n  \n}', width: 142 },
-          { label: 'script.toast(', value: 'script.toast(', width: 138 }
-        ],
-        [
-          { label: 'for loop', value: 'for (let i = 0; i < length; i += 1) {\n  \n}', width: 104 },
-          { label: '.forEach(', value: '.forEach(', width: 108 },
-          { label: '.map(', value: '.map(', width: 84 },
-          { label: '.filter(', value: '.filter(', width: 92 },
-          { label: '.find(', value: '.find(', width: 84 },
-          { label: '.reduce(', value: '.reduce(', width: 98 },
-          { label: 'setTimeout(', value: 'setTimeout(', width: 126 },
-          { label: 'setInterval(', value: 'setInterval(', width: 126 },
-          { label: 'try / catch', value: 'try {\n  \n} catch (error) {\n  console.error(error);\n}', width: 126 },
-          { label: 'Promise.resolve(', value: 'Promise.resolve(', width: 156 }
-        ],
-        [
-          { label: 'ui.signal(', value: 'ui.signal(', width: 108 },
-          { label: 'ui.render(', value: 'ui.render(', width: 114 },
-          { label: 'ui.text(', value: 'ui.text(', width: 96 },
-          { label: 'ui.button(', value: 'ui.button(', width: 112 },
-          { label: 'ui.column(', value: 'ui.column(', width: 120 },
-          { label: 'dialog.alert(', value: 'dialog.alert(', width: 132 },
-          { label: 'dialog.text(', value: 'dialog.text(', width: 124 },
-          { label: 'script.data.get(', value: 'script.data.get(', width: 160 },
-          { label: 'system.http.request(', value: 'system.http.request(', width: 214 }
-        ]
       ]
     }
   },
@@ -231,6 +226,11 @@ export default {
       this.$watch('hide', 'watchHidePropsChange');
       this.$watch('maxlength', 'watchMaxLengthPropsChange');
     }
+  },
+
+  onDestroy() {
+    this.destroyed = true;
+    this.stopDeleteRepeat();
   },
 
   addAllTxt(text) {
@@ -260,6 +260,45 @@ export default {
     if (this.isChineseState()) this.commitComposition();
     this.currentState = target;
     this.closeOverlays();
+    if (target === 'snippets') this.loadShortcuts();
+    if (target === 'symbols') this.updateEmojiWindow(0);
+  },
+
+  onSymbolScroll(event) {
+    const detail = event && event.detail ? event.detail : event;
+    if (detail && this.currentState === 'symbols') this.updateEmojiWindow(Number(detail.scrollX) || 0);
+  },
+
+  updateEmojiWindow(scrollX) {
+    // 保留两列缓冲，仅挂载横向视口附近的按键。
+    const first = Math.max(0, Math.min(EMOJI_COLUMNS,
+      Math.floor((scrollX - EMOJI_START) / EMOJI_KEY_STEP) - 2));
+    const last = Math.max(0, Math.min(EMOJI_COLUMNS,
+      Math.ceil((scrollX + SCREEN.contentWidth - EMOJI_START) / EMOJI_KEY_STEP) + 2));
+    if (first === this.firstEmojiColumn && last === this.lastEmojiColumn) return;
+    this.firstEmojiColumn = first;
+    this.lastEmojiColumn = last;
+    this.emojiLeft = first * EMOJI_KEY_STEP;
+    this.emojiRows = last ? EMOJI_ROWS.map(row => row.slice(first, last)) : [];
+  },
+
+  async loadShortcuts() {
+    const app = this.$app.$def;
+    // 独立 RPK 使用内置词表，主应用读取本机编辑器设置。
+    if (!app.getConfigManager || this.shortcutsLoading) return;
+    this.shortcutsLoading = true;
+    try {
+      const shortcuts = await app.getConfigManager().get(SHORTCUTS_CONFIG_KEY, null);
+      if (this.destroyed) return;
+      const layout = shortcuts === null ?
+        { rows: DEFAULT_SHORTCUT_ROWS, width: DEFAULT_SHORTCUT_WIDTH } : layoutShortcuts(shortcuts);
+      this.snippetRows = layout.rows;
+      this.snippetWidth = Math.max(SCREEN.contentWidth, layout.width);
+    } catch (error) {
+      if (!this.destroyed) showToast('读取 JS 快捷词失败：' + error.message);
+    } finally {
+      if (!this.destroyed) this.shortcutsLoading = false;
+    }
   },
 
   closeOverlays() {
@@ -274,19 +313,52 @@ export default {
     this.addAllTxt(text);
   },
 
+  startDeleteRepeat() {
+    this.stopDeleteRepeat();
+    this.deleteRepeated = false;
+    this.deleteRepeatTimer = setTimeout(() => this.repeatDelete(), DELETE_HOLD_DELAY);
+  },
+
+  stopDeleteRepeat() {
+    if (this.deleteRepeatTimer == null) return;
+    clearTimeout(this.deleteRepeatTimer);
+    this.deleteRepeatTimer = null;
+  },
+
+  repeatDelete() {
+    if (this.hide) {
+      this.stopDeleteRepeat();
+      return;
+    }
+    if (!this.deleteRepeated) this.onVibrate();
+    this.deleteRepeated = true;
+    this.deleteRepeatTimer = setTimeout(() => this.repeatDelete(), DELETE_REPEAT_DELAY);
+    this.deleteOnce();
+  },
+
+  onDeleteClick() {
+    this.stopDeleteRepeat();
+    // 松手时若框架仍派发 click，已经连删过的这次触摸无需再删。
+    if (this.deleteRepeated) return;
+    this.onVibrate();
+    this.deleteOnce();
+  },
+
+  deleteOnce() {
+    this.stateMenuVisible = false;
+    if (this.cval.length > 0) {
+      this.cval = deleteLast(this.cval);
+      this.resetResults();
+    } else {
+      this.$emit('delete', {});
+    }
+  },
+
   onBtnClick(action) {
     this.onVibrate();
     if (action === 'toggleStateMenu') {
       this.stateMenuVisible = !this.stateMenuVisible;
       this.candidateExpanded = false;
-    } else if (action === 'delete') {
-      this.stateMenuVisible = false;
-      if (this.cval.length > 0) {
-        this.cval = deleteLast(this.cval);
-        this.resetResults();
-      } else {
-        this.$emit('delete', {});
-      }
     } else if (action === 'space') {
       this.stateMenuVisible = false;
       if (!(this.isChineseState() && this.commitComposition())) {
@@ -375,6 +447,7 @@ export default {
   },
 
   watchHidePropsChange(value) {
+    if (value) this.stopDeleteRepeat();
     this.$emit('visibilityChange', { visible: !value });
   },
 

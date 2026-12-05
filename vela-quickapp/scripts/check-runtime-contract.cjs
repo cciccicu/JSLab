@@ -33,8 +33,13 @@ for(const [directory,route] of Object.entries(manifest.router.pages))assert.ok(f
 assert.equal(manifest.router.pages['pages/workspace/run'].path,'/workspace/run');
 assert.ok(!manifest.router.pages['pages/workspace/run-ui']&&!manifest.router.pages['pages/workspace/run-console']);
 const runner=read('src/pages/workspace/run/run.ux');
-assert.match(runner,/new Function\('console','ui','dialog','script','system'/);
-assert.match(runner,/@click="restoreUi"/);assert.doesNotMatch(runner,/@touch(start|move|end)|onUiScroll|showRunMenu|stopScript/);
+assert.match(runner,/new Function\('require', 'return function \(console,ui,dialog,script,system\)/);
+assert.match(runner,/@click="restoreUi"/);
+assert.doesNotMatch(runner,/onUiScroll|showRunMenu|stopScript/);
+const interactiveNode=runner.match(/<div else class="node-wrap\b[^>]*>/)?.[0];
+assert.ok(runner.includes('if="{{!node.interactive}}"') && interactiveNode,'missing opt-in event branch');
+for(const event of ['click','longpress','touchstart','touchmove','touchend'])assert.ok(interactiveNode.includes('@'+event+'='),event);
+assert.doesNotMatch(runner.replace(interactiveNode,''),/@longpress|@touch(start|move|end)/,'native gestures must be opt-in');
 for(const method of contract.methods.ui)assert.match(read('src/utils/runtime/uiRuntime.js'),new RegExp('\\b'+method+'(?:\\(|,)'));
 for(const method of contract.methods.script)assert.match(read('src/utils/runtime/scriptRuntimeApi.js'),new RegExp('\\b'+method+'\\('));
 for(const method of contract.methods.dialog)assert.ok(read('src/utils/runtime/scriptDialogApi.js').includes("'"+method+"'"));

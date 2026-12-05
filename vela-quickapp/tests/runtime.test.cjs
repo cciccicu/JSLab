@@ -3,6 +3,32 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+test('script file operations reject parent paths while preserving ordinary file names and callbacks', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/utils/runtime/scriptFileAccess.js'));
+  const { createScriptFileAccess } = await import('data:text/javascript;base64,' + source.toString('base64'));
+  const calls = [];
+  const files = createScriptFileAccess({
+    readText: options => calls.push(options.uri),
+    copy: () => assert.fail('blocked copy reached the native module')
+  }, () => calls.push('warn'));
+  files.readText({ uri: 'internal://files/notes..txt' });
+  await new Promise(resolve => files.copy({
+    srcUri: 'internal://files/note.txt', dstUri: 'internal://cache/test/../note.txt',
+    fail: (_message, code) => calls.push(code),
+    complete: resolve
+  }));
+  assert.deepEqual(calls, ['internal://files/notes..txt', 'warn', 202]);
+});
+
+test('native file imports trigger the high risk warning and local require functions still work', async () => {
+  const { loadRunnerFixture } = require('./helpers/loadUi.cjs');
+  const unsafe = await loadRunnerFixture("try { require('@system.file'); } catch (_) {}");
+  assert.equal(unsafe.page.securityWarning, true);
+  const ordinary = await loadRunnerFixture("const require = value => value; system.capture(require('ok'));");
+  assert.equal(ordinary.page.securityWarning, false);
+  assert.equal(ordinary.captured, 'ok');
+});
+
 describe("uiRuntime", () => {
   const { loadUi, host, root } = require('./helpers/loadUi.cjs');
 
@@ -218,6 +244,7 @@ describe("uiOptimization", () => {
       const copy = { ...node };
       // Older fixtures omit the current explicit default for enabled buttons.
       if (copy.disabled === false) delete copy.disabled;
+      if (copy.interactive === false) delete copy.interactive;
       return copy;
     });
   }
@@ -592,7 +619,14 @@ describe("uiStyleBindings", () => {
   test('production object bindings preserve toolkit style values and dependencies without parsing CSS strings', async () => {
     const before = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/run-ui-style-strings.json'), 'utf8'));
     const pageSource = fs.readFileSync(path.join(root, 'src/pages/workspace/run/run.ux'), 'utf8');
-    const after = [...pageSource.match(/<template>[\s\S]*?<\/template>/)[0].matchAll(/style="([^"]*)"/g)].map(match => match[1]);
+    const template = pageSource.match(/<template>[\s\S]*?<\/template>/)[0];
+    const styles = source => [...source.matchAll(/style="([^"]*)"/g)].map(match => match[1]);
+    const branches = template.match(/<block for="\{\{node in uiNodes\}\}" tid="id">([\s\S]*?)<\/block>/)[1];
+    const interactive = branches.indexOf('<div else class="node-wrap');
+    assert.ok(interactive > 0);
+    const legacy = branches.slice(0, interactive);
+    assert.deepEqual(styles(branches.slice(interactive)), styles(legacy));
+    const after = styles(template.replace(branches, legacy));
     // Preserve historical style values while checking explicit inner dimensions
     // and the single header now shared by slider/progress after wrapper removal.
     const references = [

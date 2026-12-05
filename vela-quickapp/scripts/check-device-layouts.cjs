@@ -53,7 +53,7 @@ function checkPage(file,css) {
     const click=Object.hasOwn(attrs,'@click')||Object.hasOwn(attrs,'onclick');
     const backdrop=classes.some(name=>['network-shade','editor-menu-dismiss','console-content'].includes(name));
     // Script UI nodes get their geometry from uiLayout, not fixed page CSS.
-    const runtimeNode=classes.includes('node-wrap')&&attrs.for==='{{node in uiNodes}}';
+    const runtimeNode=classes.includes('node-wrap')&&attrs.style?.includes('node.x');
     if(click&&box.position==='absolute'&&!backdrop&&!runtimeNode) {safeBox(x,y,w,h,file+' .'+attrs.class);actionCount++;}
     if(!token.endsWith('/>'))stack.push(node);
   }
@@ -110,7 +110,7 @@ for(const relative of ['pages/settings/cloud/cloud.css','pages/workspace/ai-gene
 const about=styles(path.join(overlay,'pages/settings/about/about.css'));
 assert.ok(verticalPadding(about['.qrcode-card'])+parseFloat(about['.card-title']['line-height'])+parseFloat(about['.feedback-qrcode']['margin-top'])+parseFloat(about['.feedback-qrcode'].height)<=parseFloat(about['.qrcode-card'].height),'About QR code is compressed');
 const menu=styles(path.join(overlay,'pages/workspace/editor/editor.css'));
-assert.ok(verticalPadding(menu['.editor-menu-card'])+6*parseFloat(menu['.editor-menu-item'].height)<=parseFloat(menu['.editor-menu-card'].height),'Editor menu clips its final action');
+assert.ok(verticalPadding(menu['.editor-menu-card'])+2*parseFloat(menu['.editor-menu-arrow'].height)+parseFloat(menu['.editor-menu-viewport'].height)<=parseFloat(menu['.editor-menu-card'].height),'Editor menu viewport exceeds its card');
 function checkFloatingFooter(css,source,viewport,spacer,footerTop,label,height=514,gap=8) {
   const box=css[viewport],tail=css[spacer];
   assert.equal(parseFloat(box.top)+parseFloat(box.height),height,label+' scroll viewport stops above the screen bottom');

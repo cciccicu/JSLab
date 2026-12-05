@@ -49,6 +49,8 @@ keystore.properties
 *.zip
 !/jslab-cloud/rpk-template/template.zip
 !/jslab-cloud/rpk-template/redmi-watch5/template.zip
+!/jslab-cloud/rpk-template/template-system-font.zip
+!/jslab-cloud/rpk-template/redmi-watch5/template-system-font.zip
 __pycache__/
 *.py[cod]
 .pytest_cache/

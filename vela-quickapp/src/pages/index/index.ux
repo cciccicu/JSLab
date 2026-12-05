@@ -67,6 +67,8 @@ export default {
     fileListError: false,
     fileListErrorText: '脚本目录尚未读取，点击重新读取',
     fileListRequestId: 0,
+    safetyNoticePending: false,
+    safetyNoticeChecked: false,
     transportNoticePending: false,
     transportNoticeChecked: false
   },
@@ -101,7 +103,32 @@ export default {
     this.pageVisible = true;
     if (this.$app.$def.deliverDialog(this)) { this.updateTime(); return; }
     this.loadFileList();
-    this.checkTransportNotice();
+    if (this.safetyNoticeChecked) this.checkTransportNotice();
+    else this.checkSafetyNotice();
+  },
+  async checkSafetyNotice() {
+    if (this.safetyNoticePending) return;
+    const config = this.$app.$def.getConfigManager();
+    this.safetyNoticePending = true;
+    try {
+      const shown = await config.get('safety.quickAppNoticeShown', false);
+      if (!this.pageActive || !this.pageVisible || this.fileActionBusy || this.cloudBusy) return;
+      if (!shown) {
+        await this.$app.$def.openDialog('alert', {
+          title: '安全提醒',
+          message: '请从官方商店或开发者的官方发布渠道获取快应用，切勿下载或安装来源不明的快应用。仅运行来源可信、内容可确认的脚本。',
+          confirmText: '我知道了'
+        }, this);
+        if (!this.pageActive) return;
+        await config.set('safety.quickAppNoticeShown', true);
+      }
+      if (this.pageActive) this.safetyNoticeChecked = true;
+      if (this.pageActive && this.pageVisible) this.checkTransportNotice();
+    } catch (error) {
+      console.error('Failed to show safety notice:', error);
+    } finally {
+      if (this.pageActive) this.safetyNoticePending = false;
+    }
   },
   checkTransportNotice() {
     if (this.transportNoticePending || this.transportNoticeChecked) return;

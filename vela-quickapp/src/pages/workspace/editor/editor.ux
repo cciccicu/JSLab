@@ -13,6 +13,7 @@
 	  >
 		<div class="code-top-spacer"></div>
 		<div class="code-document" @click="onCodeClick" style="width: {{codeWidth}}px; height: {{codeHeight}}px;">
+		  <div for="{{rect in selectionRects}}" tid="line" class="code-selection" style="left: {{rect.left}}px; top: {{rect.top}}px; width: {{rect.width}}px; height: {{cursorHeight}}px;"></div>
 		  <text if="{{initialHighlightPending}}" class="rendering-status">正在渲染</text>
 		  <div elif="{{highlightRendering}}" class="code-lines">
 			<div for="{{line in codeLines}}" tid="lineKey" class="code-line" style="height: {{cursorHeight}}px;">
@@ -21,9 +22,9 @@
 		  </div>
 		  <text elif="{{!highlightRendering}}" class="code code-plain-text" style="font-family: {{fontFamily}}; font-size: {{fontSize}}px; line-height: {{cursorHeight}}px; width: {{codeWidth}}px; height: {{codeTextHeight}}px;">{{plainCodeText}}</text>
 		  <div else class="code-lines"></div>
-		  <div if="{{showCursor && !initialHighlightPending}}" class="code-cursor" style="left: {{cursorX}}px; top: {{cursorY}}px; width: {{fontSize/6}}px; height: {{cursorHeight}}px;"></div>
+		  <div if="{{(showCursor || selecting) && !initialHighlightPending}}" class="code-cursor" style="left: {{cursorX}}px; top: {{cursorY}}px; width: {{fontSize/6}}px; height: {{cursorHeight}}px;"></div>
 		</div>
-		<div class="code-bottom-spacer" style="height: {{hideInputMethod ? footerSpacer : keyboardSpacer}}px;"></div>
+		<div class="code-bottom-spacer" style="height: {{hideInputMethod ? footerSpacer + (selecting && showCursorControls ? selectionPanelClearance : 0) : keyboardSpacer}}px;"></div>
 	  </scroll>
 
 		<!-- 第三方输入法 -->
@@ -45,26 +46,44 @@
 		</div>
 
 		<!-- 底部工具栏 -->
-		<img if="{{!hideToolbar}}" class="footer-left btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/save.png" @click="save" />
-		<img if="{{!hideToolbar}}" class="footer-second btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/run.png" @click="run" />
+		<img if="{{!hideToolbar && !selecting}}" class="footer-left btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/save.png" @click="save" />
+		<div if="{{selecting}}" class="footer-left btn selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(false)">
+			<img static class="selection-glyph" src="/common/images/selection-copy.png" />
+		</div>
+		<img if="{{!hideToolbar && !selecting}}" class="footer-second btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/run.png" @click="run" />
+		<div if="{{selecting}}" class="footer-second btn selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(true)">
+			<img static class="selection-glyph" src="/common/images/selection-cut.png" />
+		</div>
 		<img if="{{!hideToolbar}}" class="footer-third btn" src="/common/images/move.png" @click="toggleCursorControls" />
-		<img if="{{!hideToolbar}}" class="footer-right btn" src="/common/images/edit.png" @click="toggleKeyboard" />
+		<img if="{{!hideToolbar && !selecting}}" class="footer-right btn" src="/common/images/edit.png" @click="toggleKeyboard" />
+		<div if="{{selecting}}" class="footer-right btn selection-button" @click="cancelSelection">
+			<img static class="selection-glyph" src="/common/images/selection-cancel.png" />
+		</div>
 
 		<!-- 顶栏 -->
 		<img static src="/common/images/hd.png" class="topbar-bg" />
 		<text class="time-text">{{nowTime}}</text>
-		<text class="title-text">编辑脚本</text>
+		<text if="{{!selecting}}" class="title-text">编辑脚本</text>
+		<text else class="title-text selection-title">{{selectionTitle}}</text>
 		<img static class="header-left btn" src="/common/images/back.png" @click="goBack" />
-		<img static if="{{hideInputMethod}}" class="header-right btn" src="/common/images/more.png" @click="openEditorMenu" />
+		<img static if="{{hideInputMethod && !selecting}}" class="header-right btn" src="/common/images/more.png" @click="openEditorMenu" />
 		<img static if="{{!hideInputMethod}}" class="header-right btn" src="/common/images/down.png" @click="toggleKeyboard" />
 		<div if="{{showEditorMenu}}" class="editor-menu-dismiss" @click="closeEditorMenu"></div>
 		<div if="{{showEditorMenu}}" class="editor-menu-card">
+			<div class="editor-menu-arrow" @click="scrollEditorMenu(-1)"><img class="editor-menu-arrow-icon" src="/common/images/up.png" /></div>
+			<div class="editor-menu-viewport">
+			<scroll id="editor-menu-scroll" class="editor-menu-scroll" scroll-y="true">
+			<text class="editor-menu-item" @click="handleEditorMenu('select')">开始选取</text>
+			<text if="{{clipboardAvailable}}" class="editor-menu-item" @click="handleEditorMenu('paste')">粘贴</text>
 			<text class="editor-menu-item" @click="handleEditorMenu('ai')">AI 生成</text>
 			<text class="editor-menu-item" @click="handleEditorMenu('saveAs')">另存为</text>
 			<text class="editor-menu-item" @click="handleEditorMenu('settings')">编辑器设置</text>
 			<text class="editor-menu-item" @click="handleEditorMenu('help')">帮助</text>
 			<text class="editor-menu-item" @click="handleEditorMenu('clearData')">清除数据</text>
 			<text class="editor-menu-item editor-menu-last" @click="handleEditorMenu('clearConfig')">清除配置</text>
+			</scroll>
+			</div>
+			<div class="editor-menu-arrow" @click="scrollEditorMenu(1)"><img class="editor-menu-arrow-icon" src="/common/images/down.png" /></div>
 		</div>
 	</div>
 </template>
@@ -77,14 +96,13 @@ import { getCurrentClock, startPageClock, stopPageClock } from '../../../utils/c
 import { commitHighlightedLines, createHighlightState, highlightCodeDocument } from '../../../utils/editor/javascriptHighlighter.js';
 import { DEFAULT_HIGHLIGHT_PALETTE, normalizeHighlightPalette } from '../../../utils/editor/highlightPalette.js';
 import { getLineHeight } from '../../../utils/editor/codeEditor.js';
-import { createCodeDocument, deleteCodeBackward, insertCodeText, moveCodeCursor, moveCodeCursorToPoint } from '../../../utils/editor/codeDocument.js';
+import { createCodeDocument, deleteCodeBackward, deleteCodeRange, getCodeSelectionRects, insertCodeText, moveCodeCursor, moveCodeCursorToPoint } from '../../../utils/editor/codeDocument.js';
 import { DEFAULT_FONT_SIZE, DEFAULT_HIGHLIGHT_ENABLED, DEFAULT_HIGHLIGHT_CHAR_THRESHOLD, DEFAULT_HIGHLIGHT_LINE_THRESHOLD, normalizeFontSize, normalizeHighlightCharThreshold, normalizeHighlightLineThreshold } from '../../../utils/editor/editorPreferences.js';
 import { formatError } from '../../../utils/core/userError.js';
 import { SCREEN } from '../../../utils/core/screen.js';
 const CODE_VIEWPORT_HEIGHT = SCREEN.codeViewport;
 const INITIAL_HIGHLIGHT_DELAY = 32;
 const CODE_TOP_SPACER_HEIGHT = SCREEN.header;
-const KEYBOARD_TOP = SCREEN.height - SCREEN.keyboard;
 const CARET_VISIBLE_WIDTH = SCREEN.caretWidth;
 const CODE_SCROLL_WIDTH = SCREEN.width;
 const CODE_SCROLL_HEIGHT = SCREEN.height;
@@ -120,6 +138,12 @@ export default {
     showCursorControls: false,
     hideInputMethod: true,
     showEditorMenu: false,
+    clipboardAvailable: false,
+    selecting: false,
+    hasSelection: false,
+    selectionTitle: '',
+    selectionRects: [],
+    selectionPanelClearance: 102,
     maxlength: 5,
     vibrateMode: "short",
     fontFamily: 'JSLabActive',
@@ -175,6 +199,7 @@ export default {
     if (!this.lockToken || editor.name !== this.loadedEditorName) this.activateEditorSession();
     const state = editorStates.get(this);
     if (state && (state.before !== editor.before || state.after !== editor.after)) {
+      if (this.selecting) this.clearSelection();
       this.cancelInitialHighlight();
       this.initialHighlightComplete = false;
       this.initialHighlightPending = false;
@@ -201,6 +226,7 @@ export default {
   activateEditorSession() {
     this.releaseEditorLock();
     editorStates.delete(this);
+    if (this.selecting) this.clearSelection();
     const editor = this.$app.$def.editor;
     // 偏好读取完成前只走纯文本路径，不能沿用上一次会话的高亮状态。
     this.syntaxHighlightEnabled = DEFAULT_HIGHLIGHT_ENABLED;
@@ -318,6 +344,10 @@ export default {
       this.showEditorMenu = false;
       return;
     }
+    if (this.selecting) {
+      this.clearSelection();
+      return;
+    }
     if (!this.hideInputMethod) {
       this.hideInputMethod = true;
       this.hideToolbar = false;
@@ -392,21 +422,101 @@ export default {
   toggleCursorControls() {
     vibrate('short');
     this.showCursorControls = !this.showCursorControls;
+    if (this.selecting) this.scheduleCursorReveal();
   },
   openEditorMenu() {
     if (this.saveInProgress) return;
     vibrate('short');
+    this.clipboardAvailable = !!this.$app.$def.editorClipboard;
     this.showEditorMenu = !this.showEditorMenu;
   },
   closeEditorMenu() { this.showEditorMenu = false; },
+  scrollEditorMenu(direction) {
+    const scroll = this.$element('editor-menu-scroll');
+    if (scroll) scroll.scrollBy({ top: direction * 174, behavior: 'smooth' });
+  },
   handleEditorMenu(action) {
     this.showEditorMenu = false;
-    if (action === 'ai') this.openAiGenerator();
+    if (action === 'select') this.beginSelection();
+    else if (action === 'paste') this.pasteClipboard();
+    else if (action === 'ai') this.openAiGenerator();
     else if (action === 'saveAs') { vibrate('short'); this.startSaveAs(); }
     else if (action === 'settings') this.routerTo('settingsEditor');
     else if (action === 'help') this.routerTo('settingsHelp');
     else if (action === 'clearData') this.clearScriptArea('data');
     else if (action === 'clearConfig') this.clearScriptArea('config');
+  },
+  beginSelection() {
+    const document = this.getEditorState().document;
+    this.selectionAnchor = Object.assign({}, document.cursor);
+    this.selecting = true;
+    this.updateSelection(document);
+    vibrate('short');
+  },
+  clearSelection() {
+    this.selecting = false;
+    this.selectionAnchor = null;
+    this.selectionRects = [];
+    this.hasSelection = false;
+    this.showCursorControls = false;
+  },
+  cancelSelection() {
+    vibrate('short');
+    this.clearSelection();
+  },
+  updateSelection(document) {
+    const anchor = this.selectionAnchor;
+    const cursor = document.cursor;
+    const length = Math.abs(anchor.offset - cursor.offset);
+    this.hasSelection = length > 0;
+    if (!length) {
+      this.selectionTitle = '选择终点';
+      this.selectionRects = [];
+      return;
+    }
+    const start = anchor.offset < cursor.offset ? anchor : cursor;
+    const end = start === anchor ? cursor : anchor;
+    const lineCount = end.line - start.line + (end.column || end.line === start.line ? 1 : 0);
+    this.selectionTitle = '已选 ' + lineCount + ' 行 · ' + length + ' 字';
+    const position = editorScrollPositions.get(this);
+    const firstLine = Math.floor(position.top / cursor.height);
+    const visibleHeight = SCREEN.height - SCREEN.footer - SCREEN.header;
+    const lastLine = firstLine + Math.ceil(visibleHeight / cursor.height);
+    this.selectionRects = getCodeSelectionRects(document, start, end, firstLine, lastLine);
+  },
+  copySelection(cut) {
+    if (!this.hasSelection) return;
+    const app = this.$app.$def;
+    const state = this.getEditorState();
+    const cursor = state.document.cursor;
+    const anchor = this.selectionAnchor;
+    const forward = anchor.offset < cursor.offset;
+    const start = forward ? anchor : cursor;
+    const end = forward ? cursor : anchor;
+    const length = end.offset - start.offset;
+    const editor = app.editor;
+    app.editorClipboard = forward ? editor.before.slice(start.offset) : editor.after.slice(0, length);
+    this.clearSelection();
+    if (cut) {
+      const change = deleteCodeRange(state.document, start, end);
+      if (forward) editor.before = editor.before.slice(0, start.offset);
+      else editor.after = editor.after.slice(length);
+      state.before = editor.before;
+      state.after = editor.after;
+      state.source = null;
+      this.updateCodeDisplay(change);
+      this.scheduleCursorReveal(true);
+    }
+    vibrate('short');
+    showToast(cut ? '已剪切' : '已复制');
+  },
+  pasteClipboard() {
+    const content = this.$app.$def.editorClipboard;
+    if (!content) return;
+    this.insert(content);
+    this.scheduleCursorReveal(true);
+    vibrate('short');
+    showToast('已粘贴');
   },
   clearScriptArea(area) {
     if (this.storageActionInProgress || !this.editorVisible) return;
@@ -542,6 +652,7 @@ export default {
     state.before = editor.before;
     state.after = editor.after;
     this.applyCursorPosition(state.document.cursor);
+    if (this.selecting) this.updateSelection(state.document);
     this.scheduleCursorReveal();
   },
   updateCodeDisplay(change) {
@@ -565,6 +676,7 @@ export default {
     if (this.codeHeight !== codeHeight) this.codeHeight = codeHeight;
     if (this.codeWidth !== document.width) this.codeWidth = document.width;
     this.applyCursorPosition(position);
+    if (this.selecting) this.updateSelection(document);
     if (!wasLarge && isLarge) this.stopCursorBlink();
     else if (wasLarge && !isLarge) this.startCursorBlink();
     if ((isLarge || !this.syntaxHighlightEnabled) && this.initialHighlightPending) {
@@ -628,7 +740,7 @@ export default {
     if (editor.before.length > 0) {
       const state = this.getEditorState();
       const change = deleteCodeBackward(state.document);
-      editor.before = editor.before.slice(0, -1);
+      editor.before = editor.before.slice(0, state.document.cursor.offset);
       state.before = editor.before;
       state.source = null;
       this.updateCodeDisplay(change);
@@ -641,36 +753,45 @@ export default {
     if (!position) return;
     const left = Number(detail.scrollX);
     const top = Number(detail.scrollY);
+    const previousTop = position.top;
     if (isFinite(left)) position.left = Math.max(0, left);
     if (isFinite(top)) position.top = Math.max(0, top);
+    if (this.selecting && Math.floor(position.top / this.cursorHeight) !== Math.floor(previousTop / this.cursorHeight)) {
+      this.updateSelection(this.getEditorState().document);
+    }
   },
   getCursorRevealTarget() {
     const position = editorScrollPositions.get(this);
     if (!position) return null;
-    const visibleHeight = KEYBOARD_TOP - CODE_TOP_SPACER_HEIGHT;
+    const panelClearance = this.selecting && this.showCursorControls ? this.selectionPanelClearance : 0;
+    const bottomSpacer = this.hideInputMethod ? this.footerSpacer + panelClearance : KEYBOARD_BOTTOM_SPACER_HEIGHT;
+    const visibleHeight = CODE_SCROLL_HEIGHT - bottomSpacer - CODE_TOP_SPACER_HEIGHT;
     const maxLeft = Math.max(0, this.codeWidth + CODE_HORIZONTAL_PADDING - CODE_SCROLL_WIDTH);
     const maxTop = Math.max(0, CODE_TOP_SPACER_HEIGHT + this.codeHeight +
-      KEYBOARD_BOTTOM_SPACER_HEIGHT - CODE_SCROLL_HEIGHT);
+      bottomSpacer - CODE_SCROLL_HEIGHT);
     let left = position.left;
     let top = position.top;
     if (this.cursorX < position.left + 8) left = Math.max(0, this.cursorX - 16);
     else if (this.cursorX > position.left + CARET_VISIBLE_WIDTH) left = Math.max(0, this.cursorX - CARET_VISIBLE_WIDTH);
     if (this.cursorY < position.top + 8) top = Math.max(0, this.cursorY - 20);
-    else if (this.cursorY + this.cursorHeight > position.top + visibleHeight - 8) top = Math.max(0, this.cursorY - SCREEN.caretTail);
+    else if (this.cursorY + this.cursorHeight > position.top + visibleHeight - 8) {
+      const tail = this.hideInputMethod ? visibleHeight - this.cursorHeight - 8 : SCREEN.caretTail;
+      top = Math.max(0, this.cursorY - tail);
+    }
     left = Math.min(left, maxLeft);
     top = Math.min(top, maxTop);
     if (left === position.left && top === position.top) return null;
     // Always pass both axes. Some devices reset an omitted axis to zero.
     return { left, top, behavior: 'instant' };
   },
-  scheduleCursorReveal() {
-    if (this.hideInputMethod || !this.pageActive || !this.editorVisible) return;
+  scheduleCursorReveal(force = false) {
+    if ((this.hideInputMethod && !this.selecting && !force) || !this.pageActive || !this.editorVisible) return;
     if (this.cursorRevealTimer) clearTimeout(this.cursorRevealTimer);
     this.cursorRevealTimer = null;
     if (!this.getCursorRevealTarget()) return;
     this.cursorRevealTimer = setTimeout(() => {
       this.cursorRevealTimer = null;
-      if (this.hideInputMethod || !this.pageActive || !this.editorVisible) return;
+      if ((this.hideInputMethod && !this.selecting && !force) || !this.pageActive || !this.editorVisible) return;
       const scroll = this.$element('code-scroll');
       if (!scroll || typeof scroll.scrollTo !== 'function') return;
       const target = this.getCursorRevealTarget();
@@ -679,6 +800,7 @@ export default {
       if (!position) return;
       position.left = target.left;
       position.top = target.top;
+      if (this.selecting) this.updateSelection(this.getEditorState().document);
       scroll.scrollTo(target);
     }, 0);
   },

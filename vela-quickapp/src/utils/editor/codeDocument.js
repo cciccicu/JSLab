@@ -179,6 +179,39 @@ export function deleteCodeBackward(document) {
   return { startLine: cursor.line, removedLines, addedLines: [] };
 }
 
+export function deleteCodeRange(document, start, end) {
+  const length = end.offset - start.offset;
+  const line = document.lines[start.line];
+  const prefix = line.text.slice(0, start.column);
+  const text = prefix + document.lines[end.line].text.slice(end.column);
+  const removedLines = document.lines.splice(start.line + 1, end.line - start.line);
+  for (const removed of removedLines) removeWidth(document, removed.width);
+  document.widthRemainder = null;
+  updateLine(document, line, text, countWideCharacters(text, 0, text.length, document.fontProfile));
+  const cursor = document.cursor;
+  cursor.offset = start.offset;
+  cursor.line = start.line;
+  cursor.column = start.column;
+  cursor.wideCount = countWideCharacters(text, 0, start.column, document.fontProfile);
+  document.sourceLength -= length;
+  document.preferredX = null;
+  finishLayout(document, line);
+  return { startLine: cursor.line, removedLines, addedLines: [] };
+}
+
+export function getCodeSelectionRects(document, start, end, firstLine, lastLine) {
+  const rects = [];
+  const startX = widthOf(document, start.column, start.wideCount);
+  const endX = widthOf(document, end.column, end.wideCount);
+  for (let line = Math.max(start.line, firstLine); line <= Math.min(end.line, lastLine); line += 1) {
+    const left = line === start.line ? startX : 0;
+    // 跨行时给换行符一个字宽，空行也能显示为已选。
+    const right = line === end.line ? endX : document.lines[line].width + document.asciiWidth;
+    if (right > left) rects.push({ line, left, width: right - left, top: line * document.cursor.height });
+  }
+  return rects;
+}
+
 function positionInLine(document, line, x) {
   const text = line.text;
   const target = Math.max(0, Math.min(line.width, Number(x) || 0));

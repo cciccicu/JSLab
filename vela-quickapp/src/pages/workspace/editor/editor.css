@@ -68,6 +68,11 @@
     background-color: #ffffff;
   }
 
+  .code-selection {
+    position: absolute;
+    background-color: #244a83;
+  }
+
   .code-bottom-spacer {
     height: 78px;
     flex-shrink: 0;
@@ -83,6 +88,11 @@
     background-color: #303030;
     border-radius: 36px;
   }
+
+  .selection-button { background-image: url('/common/images/null.png'); }
+  .selection-glyph { width: 72px; height: 72px; }
+  .selection-enabled { opacity: 1; }
+  .selection-disabled { opacity: 0.38; }
 
   .topbar-bg {
     position: absolute;
@@ -135,8 +145,13 @@
   }
 
   .editor-menu-dismiss { position:absolute; left:0px; top:84px; width:336px; height:396px; background-color:rgba(0,0,0,0.58); }
-  .editor-menu-card { position:absolute; left:70px; top:84px; width:260px; height:364px; padding:8px 12px; border-radius:28px; background-color:#262626; flex-direction:column; }
-  .editor-menu-item { width:236px; height:58px; line-height:58px; border-bottom-width:2px; border-bottom-color:#3d3d3d; color:#ffffff; font-size:22px; font-weight:bold; text-align:left; padding-left:18px; }
+  .editor-menu-card { position:absolute; left:70px; top:84px; width:260px; height:364px; padding:8px 12px; border-radius:28px; background-color:#262626; flex-direction:column; overflow:hidden; }
+  .editor-menu-viewport { width:236px; height:284px; flex-shrink:0; overflow:hidden; }
+  .editor-menu-scroll { width:236px; height:284px; flex-shrink:0; flex-direction:column; }
+  .editor-menu-arrow { width:236px; height:32px; flex-shrink:0; justify-content:center; align-items:center; }
+  .editor-menu-arrow-icon { width:32px; height:32px; }
+  .editor-menu-item { width:236px; height:58px; line-height:58px; flex-shrink:0; border-bottom-width:2px; border-bottom-color:#3d3d3d; color:#ffffff; font-size:22px; font-weight:bold; text-align:left; padding-left:18px; }
+  .selection-title { font-size: 20px; lines: 1; text-overflow: ellipsis; }
   .editor-menu-last { border-bottom-width:0px; }
 
 

@@ -20,7 +20,27 @@ interface UiLayout extends UiBox {
   align?: 'start' | 'center' | 'end';
   justify?: 'start' | 'center' | 'end' | 'between';
 }
-interface UiText extends UiBox {
+interface UiPointerEvent {
+  clientX: number;
+  clientY: number;
+  pageX: number;
+  pageY: number;
+  offsetX: number;
+  offsetY: number;
+}
+interface UiTouchPoint extends UiPointerEvent { identifier: number; }
+interface UiTouchEvent {
+  touches: UiTouchPoint[];
+  changedTouches: UiTouchPoint[];
+}
+interface UiLeafEvents {
+  onClick?: (event: UiPointerEvent) => unknown;
+  onLongPress?: (event: UiPointerEvent) => unknown;
+  onTouchStart?: (event: UiTouchEvent) => unknown;
+  onTouchMove?: (event: UiTouchEvent) => unknown;
+  onTouchEnd?: (event: UiTouchEvent) => unknown;
+}
+interface UiText extends UiBox, UiLeafEvents {
   size?: number;
   color?: UiColor;
   align?: 'left' | 'center' | 'right';
@@ -29,7 +49,7 @@ interface UiText extends UiBox {
   lineHeight?: number;
 }
 interface UiButton extends UiText { tone?: 'primary' | 'neutral' | 'danger'; disabled?: boolean; }
-interface UiControl extends UiBox {
+interface UiControl extends UiBox, UiLeafEvents {
   color?: UiColor;
   accent?: UiColor;
   trackColor?: UiColor;
@@ -41,19 +61,19 @@ interface UiSignal<T> {
   update(updater: T | ((previous: T) => T)): T;
 }
 type UiImageFit = 'contain' | 'cover' | 'none' | 'scale-down';
-interface UiImageOptions extends UiBox {
+interface UiImageOptions extends UiBox, UiLeafEvents {
   /** Required only when source is bare Base64. Data URIs carry their own format. */
   format?: 'png' | 'jpg' | 'jpeg';
   fit?: UiImageFit;
 }
 /** Layout width defaults to the parent's available width; height follows the pixel aspect ratio. */
-interface UiCanvasOptions extends UiBox {
+interface UiCanvasOptions extends UiBox, UiLeafEvents {
   /** Fixed memory resolution, independent of layout width/height. */
   pixelWidth: number;
   pixelHeight: number;
   fit?: UiImageFit;
 }
-interface UiLegacyCanvasOptions extends Omit<UiBox, 'width' | 'height'> {
+interface UiLegacyCanvasOptions extends Omit<UiBox, 'width' | 'height'>, UiLeafEvents {
   /** Legacy form: numeric dimensions also set the memory resolution. */
   width?: number;
   height: number;
@@ -66,7 +86,7 @@ interface UiShapeStyle extends UiDrawStyle { fill?: boolean; }
 /** RGBA channels are integers in 0..255, including alpha. */
 type UiRgba = [number, number, number, number];
 /** Reuse this instance; copying or spreading it does not copy its pixel buffer. */
-interface UiCanvas extends UiNode, UiBox {
+interface UiCanvas extends UiNode, UiBox, UiLeafEvents {
   readonly kind: 'canvas';
   /** Layout properties and fit may change before ui.refresh(); the pixel buffer stays fixed. */
   fit?: UiImageFit;
@@ -88,6 +108,13 @@ interface UiLegacyCanvas extends UiCanvas {
   readonly width: number;
   readonly height: number;
 }
+interface UiGridCell extends UiLeafEvents {
+  text: unknown;
+  color?: UiColor;
+  background?: UiColor;
+  size?: number;
+  tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger';
+}
 interface JSLabUi {
   readonly version: 2;
   /** Root content width in native layout pixels (Pro 324, RW 372); excludes screen safe margins. */
@@ -107,19 +134,18 @@ interface JSLabUi {
   stack(children: UiView[], options?: UiLayout): UiNode;
   heading(text: unknown, options?: UiText): UiNode;
   text(text: unknown, options?: UiText): UiNode;
-  button(text: unknown, onPress: () => unknown, options?: UiButton): UiNode;
-  switch(label: unknown, checked: boolean, onChange: (value: boolean) => unknown,
+  button(text: unknown, onPress?: () => unknown, options?: UiButton): UiNode;
+  switch(label: unknown, checked: boolean, onChange: ((value: boolean) => unknown) | undefined,
     options?: UiControl & { detail?: string; detailColor?: UiColor }): UiNode;
-  slider(label: unknown, value: number, onChange: (value: number) => unknown,
+  slider(label: unknown, value: number, onChange: ((value: number) => unknown) | undefined,
     options?: UiControl & { min?: number; max?: number; step?: number }): UiNode;
   progress(label: unknown, percent: number, options?: UiControl): UiNode;
-  grid(items: (string | number | { text: unknown; color?: UiColor; background?: UiColor; size?: number;
-    tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' })[],
+  grid(items: (string | number | UiGridCell)[],
     options?: UiBox & { columns?: number; cellHeight?: number; gap?: number; padding?: number }): UiNode;
   buttonRow(buttons: UiNode[], options?: UiLayout): UiNode;
-  divider(options?: UiBox & { color?: UiColor }): UiNode;
+  divider(options?: UiBox & UiLeafEvents & { color?: UiColor }): UiNode;
   spacer(size: number): UiNode;
-  qrcode(value: string, options?: UiBox & { size?: number; color?: UiColor }): UiNode;
+  qrcode(value: string, options?: UiBox & UiLeafEvents & { size?: number; color?: UiColor }): UiNode;
   image(source: string, options?: UiImageOptions): UiNode;
   canvas(options: UiCanvasOptions): UiCanvas;
   canvas(options: UiLegacyCanvasOptions): UiLegacyCanvas;

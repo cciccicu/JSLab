@@ -100,6 +100,22 @@ ASCII 文本可能多留空白；精确面板推荐 `lines: 1` 或显式多行�
 
 ## 状态、事件与更新
 
+JSLab 2.0.9 起，标题、文字、按钮、开关、滑块、进度条、分隔线、二维码、图片和 Canvas 可在选项中注册 `onClick`、`onLongPress`、`onTouchStart`、`onTouchMove` 和 `onTouchEnd`。网格单元可在对应的对象里注册，按钮行可在各自的按钮选项里注册。布局容器和 `ui.spacer()` 只负责排版。
+
+```js
+ui.render([
+  ui.text('轻点或长按', {
+    onClick: event => console.log('点击', event.clientX, event.clientY),
+    onLongPress: () => script.toast('长按'),
+    onTouchEnd: event => console.log('松开', event.changedTouches.length)
+  })
+]);
+```
+
+回调直接收到 Vela 原生事件。点击和长按可以读取 `clientX/clientY` 等坐标。触摸事件通过 `touches` 和 `changedTouches` 提供触点，每个触点有 `identifier` 和坐标。滚动、触摸点移动和松手由 Vela 派发，Canvas 接收的是原生坐标。 [Vela 通用事件](https://iot.mi.com/vela/quickapp/zh/components/general/events.html)
+
+按钮同时设置 `onPress` 和 `onClick` 时，单次点击执行 `onPress`。只用 `onClick` 时，可写 `ui.button('按钮', undefined, { onClick })`。禁用按钮不触发这些回调。开关和滑块继续通过 `onChange` 报告数值变化。
+
 - `ui.render(viewOrFactory)` 立即编译，成功提交后显示 UI，返回 boolean；factory 必须是纯函数。失败保留先前成功的定义和界面。
 - `signal.set/update` 立即改变值，但将同一同步调用中的更新合并为一次微任务重绘。
 - 相同值（包括 NaN）或相同对象引用不刷新。对象使用新引用：`state.update(s => ({ count: s.count + 1 }))`。
@@ -119,7 +135,7 @@ ASCII 文本可能多留空白；精确面板推荐 `lines: 1` 或显式多行�
 
 ## 图片与内存画布
 
-两个组件是 UI v2 的兼容扩展。图片、画布都支持现有的 `id/background/radius/x/y/flex`，可以放入 row、column、stack；`x/y` 仍只在 stack 内定位。它们不新增触摸或点击接口。
+两个组件是 UI v2 的兼容扩展。图片、画布都支持现有的 `id/background/radius/x/y/flex`，可以放入 row、column、stack；`x/y` 仍只在 stack 内定位。JSLab 2.0.9 起可在选项中注册点击、长按和触摸回调。
 
 ### 图片
 

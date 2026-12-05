@@ -43,6 +43,8 @@ const BUTTON_TONES = { primary: '#0d6eff', neutral: '#34373d', danger: '#d94343'
 // Weak keys release it together with the existing leaf cache on session exit.
 const groupCaches = new WeakMap();
 const GROUP_INPUTS = ['height', 'padding', 'gap', 'columns', 'cellHeight', 'align', 'justify'];
+const LEAF_EVENT_KEYS = ['onClick', 'onLongPress', 'onTouchStart', 'onTouchMove', 'onTouchEnd'];
+const LEAF_EVENT_FIELDS = new Set(LEAF_EVENT_KEYS);
 function primitive(value) { return value === null || (typeof value !== 'object' && typeof value !== 'function'); }
 function tone(raw, grid) {
   const colors = grid ? GRID_TONES : BUTTON_TONES;
@@ -66,6 +68,7 @@ export function sameNode(a, b) {
 export function compileUi(source, top, previous, cache, resolveNode) {
   const nodes = [];
   const handlers = Object.create(null);
+  const leafEvents = Object.create(null);
   const ids = Object.create(null);
   let old = null;
   const nextCache = Object.create(null);
@@ -92,6 +95,21 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     return id;
   }
 
+  function collectLeafEvents(id, raw, kind) {
+    if (kind === 'button' && raw.disabled === true) return false;
+    let callbacks;
+    for (const key of LEAF_EVENT_KEYS) {
+      const callback = raw[key];
+      if (typeof callback !== 'function') continue;
+      if (key === 'onClick' && kind === 'button' && typeof raw.onPress === 'function') continue;
+      if (!callbacks) callbacks = Object.create(null);
+      callbacks[key] = callback;
+    }
+    if (!callbacks) return false;
+    leafEvents[id] = callbacks;
+    return true;
+  }
+
   // A grid cell always has one line, a fixed box, centered bold text and a
   // generated ID. Avoid manufacturing a generic text descriptor and measuring
   // it on every refresh. Only the six supported dynamic inputs are compared;
@@ -102,13 +120,14 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     const entry = cache && cache[id];
     const cached = entry && entry.grid ? entry : null;
     const before = cached && cached.input;
+    const interactive = collectLeafEvents(id, cell, 'text');
     const value = cell.text;
     const sizeInput = cell.size;
     const lineInput = cell.lineHeight;
     const colorInput = cell.color;
     const bgInput = cell.background;
     const toneInput = cell.tone;
-    if (before && cached.availableWidth === w && cached.height === h &&
+    if (before && cached.availableWidth === w && cached.height === h && cached.node.interactive === interactive &&
         value === before.text && sizeInput === before.size && lineInput === before.lineHeight &&
         colorInput === before.color && bgInput === before.background && toneInput === before.tone) {
       nextCache[id] = cached;
@@ -118,7 +137,7 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     const oldNode = cached && cached.node;
     const size = before && sizeInput === before.size ? oldNode.size : number(sizeInput, 16, 30, 24);
     const node = {
-      id, kind: 'text', width: Math.round(w),
+      id, kind: 'text', width: Math.round(w), interactive,
       background: before && bgInput === before.background && toneInput === before.tone ? oldNode.background : tone(input, true),
       radius: 12,
       text: before && value === before.text ? oldNode.text : text(value),
@@ -315,13 +334,15 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     if (kind === 'spacer') return { id, kind, w, h: number(raw.size, 0, 480, 12) };
     if (kind === 'button' && raw.disabled !== true && typeof raw.onPress === 'function') handlers[id] = raw.onPress;
     if ((kind === 'switch' || kind === 'slider') && typeof raw.onChange === 'function') handlers[id] = raw.onChange;
+    const interactive = collectLeafEvents(id, raw, kind);
     // Cache only leaf inputs, never factories or callbacks. The next cache is
     // bounded by this render, so disappearing IDs do not accumulate in memory.
     const cached = cache && cache[id];
-    let matched = !!cached && !cached.grid && cached.input !== null && cached.availableWidth === w;
+    let matched = !!cached && !cached.grid && cached.input !== null &&
+      cached.availableWidth === w && cached.node.interactive === interactive;
     let keyCount = 0;
     for (const key in raw) {
-      if (key === 'onPress' || key === 'onChange') continue;
+      if (key === 'onPress' || key === 'onChange' || LEAF_EVENT_FIELDS.has(key)) continue;
       keyCount += 1;
       if (matched && raw[key] !== cached.input[key]) matched = false;
     }
@@ -333,12 +354,12 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     // Check cache eligibility only on misses. Mutable coercible values must be
     // measured again, while ordinary primitive inputs keep the warm fast path.
     for (const key in raw) {
-      if (key === 'onPress' || key === 'onChange') continue;
+      if (key === 'onPress' || key === 'onChange' || LEAF_EVENT_FIELDS.has(key)) continue;
       const value = raw[key];
       if (value !== null && (typeof value === 'object' || typeof value === 'function')) { inputCopy = null; break; }
       inputCopy[key] = value;
     }
-    const node = { id, kind, width: Math.round(w), background: background(raw, 'transparent'), radius: number(raw.radius, 0, 80, 0) };
+    const node = { id, kind, width: Math.round(w), interactive, background: background(raw, 'transparent'), radius: number(raw.radius, 0, 80, 0) };
     const box = { id, kind, w, h: 0, node };
     nextCache[id] = { availableWidth: w, input: inputCopy, keyCount, node, box };
     if (kind === 'divider') { box.h = number(raw.height, 1, 32, 2); node.background = color(raw.color, '#34373d'); return box; }
@@ -437,7 +458,7 @@ export function compileUi(source, top, previous, cache, resolveNode) {
 
   function paint(box, x, y) {
     if (box.children) {
-      add({ id: box.id, kind: 'background', x, y, width: Math.round(box.w), height: box.h, background: box.background, radius: box.radius });
+      add({ id: box.id, kind: 'background', x, y, width: Math.round(box.w), height: box.h, background: box.background, radius: box.radius, interactive: false });
     } else {
       let node = box.node;
       if (node.x !== x || node.y !== y || node.height !== box.h) {
@@ -486,5 +507,5 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     y += box.h + 10;
   });
   groupCaches.set(nextCache, nextGroups);
-  return { nodes, handlers, height: Math.max(SCREEN.height, Math.ceil(y + SCREEN.bottom)), end: y, count, cache: nextCache };
+  return { nodes, handlers, leafEvents, height: Math.max(SCREEN.height, Math.ceil(y + SCREEN.bottom)), end: y, count, cache: nextCache };
 }

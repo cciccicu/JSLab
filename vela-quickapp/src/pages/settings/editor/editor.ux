@@ -15,6 +15,13 @@
         </div>
         <img src="/common/images/enter.png" class="enter-icon" />
       </div>
+      <div class="item" @click="routerTo('settingsShortcuts')">
+        <div class="item-content">
+          <text class="itemtext">JS 快捷词</text>
+          <text class="itemtext2">编辑键盘词表</text>
+        </div>
+        <img src="/common/images/enter.png" class="enter-icon" />
+      </div>
       <div class="item" @click="openFontSettings">
         <div class="item-content">
           <text class="itemtext">字体</text>

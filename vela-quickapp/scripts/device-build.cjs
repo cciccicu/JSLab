@@ -86,10 +86,9 @@ function buildApp({target = 'bandpro', community = false, mode = 'release', jsc 
     const device = target === 'bandpro' ? '-Pro' : '-RW';
     const name = 'JSLab-' + (community ? 'Community' : 'Full') + device + '-' + context.manifest.versionName + (mode === 'build' ? '-debug' : '') + '.rpk';
     const output = path.join(archive, name);
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    if (fs.existsSync(output)) fs.copyFileSync(output, path.join(archive, name.replace(/\.rpk$/, '-before-' + stamp + '.rpk')));
     fs.copyFileSync(path.join(context.stage, 'dist', packages[0]), output);
-    const compiled = path.join(archive, 'device-builds', target + '-' + (community ? 'community' : 'full') + '-' + stamp);
+    const compiled = path.join(archive, 'device-builds', target + '-' + (community ? 'community' : 'full') + '-' + context.manifest.versionName + (mode === 'build' ? '-debug' : ''));
+    fs.rmSync(compiled, {recursive:true, force:true});
     fs.cpSync(path.join(context.stage, 'build'), compiled, {recursive:true, filter:file => path.basename(file) !== 'node_modules'});
     console.log(JSON.stringify({target, output, compiled}));
     return {output, compiled};

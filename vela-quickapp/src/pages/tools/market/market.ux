@@ -1,6 +1,10 @@
 <template>
   <div class="page">
     <scroll class="scroll" scroll-y="true">
+      <div class="status">
+        <text class="status-text" style="color:#ffbd79;">安全提醒
+切勿下载或安装来源不明的快应用。仅运行来源可信、内容可确认的脚本。</text>
+      </div>
       <div if="{{statusText}}" class="status">
 
         <text class="status-text">{{statusText}}</text>

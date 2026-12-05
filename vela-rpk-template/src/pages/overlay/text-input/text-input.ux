@@ -24,6 +24,7 @@
 import { back } from '../../../utils/core/routeManager.js';
 import { vibrate } from '../../../utils/core/uiFeedback.js';
 import { getCurrentClock, startPageClock, stopPageClock } from '../../../utils/core/time.js';
+import { nextCodePointEnd, previousCodePointStart } from '../../../utils/files/textEncoding.js';
 const buffers=new WeakMap();
 export default {
   protected: { dialogId: '' },
@@ -54,11 +55,19 @@ export default {
   onCancel() { this.close('cancel',null); },
   onBackPress() { this.onCancel(); return true; },
   refreshDisplay() {
-    const b=buffers.get(this); const start=Math.max(0,b.cursor-12), end=Math.min(b.value.length,start+24);
+    const b=buffers.get(this);
+    let start=Math.max(0,b.cursor-12);
+    if (b.value.codePointAt(start-1)>0xffff) start-=1;
+    let end=Math.min(b.value.length,start+24);
+    if (b.value.codePointAt(end-1)>0xffff) end+=1;
     this.count=b.value.length;
     this.displayValue=(start ? '…' : '')+b.value.slice(start,b.cursor)+'|'+b.value.slice(b.cursor,end)+(end < b.value.length ? '…' : '');
   },
-  move(delta) { const b=buffers.get(this); b.cursor=Math.max(0,Math.min(b.value.length,b.cursor+delta)); this.refreshDisplay(); },
+  move(delta) {
+    const b=buffers.get(this);
+    b.cursor=delta<0 ? previousCodePointStart(b.value,b.cursor) : nextCodePointEnd(b.value,b.cursor);
+    this.refreshDisplay();
+  },
   clear() { const b=buffers.get(this); b.value=''; b.cursor=0; this.error=''; this.refreshDisplay(); },
   onComplete(event) {
     const content=String(event && event.detail && event.detail.content || ''); if (!content) return;
@@ -67,7 +76,13 @@ export default {
     b.value=b.value.slice(0,b.cursor)+content+b.value.slice(b.cursor); b.cursor+=content.length;
     this.error=''; this.refreshDisplay();
   },
-  onDelete() { const b=buffers.get(this); if (!b.cursor) return; b.value=b.value.slice(0,b.cursor-1)+b.value.slice(b.cursor); b.cursor-=1; this.error=''; this.refreshDisplay(); },
+  onDelete() {
+    const b=buffers.get(this);
+    if (!b.cursor) return;
+    const start=previousCodePointStart(b.value,b.cursor);
+    b.value=b.value.slice(0,start)+b.value.slice(b.cursor);
+    b.cursor=start; this.error=''; this.refreshDisplay();
+  },
   onConfirm() {
     const value=buffers.get(this).value;
     if ((this.dialog.required && !value.length) || value.length < this.dialog.minLength) { this.error='至少输入 '+Math.max(this.dialog.required ? 1 : 0,this.dialog.minLength)+' 字符'; return; }

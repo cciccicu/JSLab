@@ -48,13 +48,15 @@ async function loadRunnerFixture(code) {
   const constantsUrl = moduleUrl(fs.readFileSync(path.join(root, 'src/utils/runtime/runtimeContract.js'), 'utf8'));
   const bufferSource = fs.readFileSync(path.join(root, 'src/utils/runtime/consoleBuffer.js'), 'utf8').replace("'./runtimeContract.js'", JSON.stringify(constantsUrl));
   const { createConsoleBuffer, formatError } = await import(moduleUrl(bufferSource));
+  const fileAccessSource = fs.readFileSync(path.join(root, 'src/utils/runtime/scriptFileAccess.js'), 'utf8');
+  const { requireScriptModule } = await import(moduleUrl(fileAccessSource));
   const source = fs.readFileSync(path.join(root, 'src/pages/workspace/run/run.ux'), 'utf8');
   const script = source.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/^import .*;\r?\n/gm, '').replace('export default','return');
   let captured; const scrolls=[];
   const names=['createUiSession','createUiPublisher','createScriptRuntimeApi','createConsoleBuffer','formatError','getPageElement','scheduleNextTick','getCurrentClock','startPageClock','stopPageClock','setTimeout','clearTimeout','setInterval','clearInterval','vibrate','deliverDialog','cancelOwnedDialog','closeOwnedDialog','back','replace'];
   const values=[createUiSession,createUiPublisher,() => ({system:{capture(value){captured=value;}},script:{},dialog:{}}),createConsoleBuffer,formatError,
     () => ({scrollTo(options){scrolls.push(options);}}),(_page,callback)=>Promise.resolve().then(callback),()=>'00:00',()=>{},()=>{},()=>1,()=>{},()=>1,()=>{},()=>{},()=>{},()=>{},()=>false,()=>{},()=>{}];
-  const page=new Function(...names,'SCREEN','file',script)(...values,SCREEN,createMemoryFiles());
+  const page=new Function(...names,'SCREEN','file','requireScriptModule',script)(...values,SCREEN,createMemoryFiles(),requireScriptModule);
   Object.assign(page,page.private,{$app:{$def:{runnerSource:{name:'review.js',code},deliverDialog:()=>false,cancelOwnedDialog:()=>{},closeOwnedDialog:()=>false}}});
   page.onInit();return {page,captured,scrolls};
 }

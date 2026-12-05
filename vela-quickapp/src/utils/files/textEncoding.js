@@ -1,4 +1,15 @@
 import { controlledError } from '../core/controlledError.js';
+
+export function previousCodePointStart(text, offset) {
+  if (offset <= 0) return 0;
+  return offset - (text.codePointAt(offset - 2) > 0xffff ? 2 : 1);
+}
+
+export function nextCodePointEnd(text, offset) {
+  if (offset >= text.length) return text.length;
+  return offset + (text.codePointAt(offset) > 0xffff ? 2 : 1);
+}
+
 function utf8Unit(value, index) {
   const code = value.charCodeAt(index);
   if (code < 0x80) return { bytes: 1, units: 1 };

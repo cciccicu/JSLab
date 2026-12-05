@@ -1,3 +1,10 @@
+@font-face {
+  font-family: 'JSLabActive';
+  src: url('/common/fonts/active.ttf');
+  font-weight: normal;
+  font-style: normal;
+}
+
 .page {
   position: absolute;
   left: 0px;
@@ -43,9 +50,11 @@
   color: #ffffff; font-size: 28px; font-weight: bold; text-align: center;
 }
 .keyboard-page-scroll { position: absolute; left: 6px; top: 66px; width: 324px; height: 189px; }
-.symbol-content { width: 1028px; height: 189px; flex-direction: row; flex-shrink: 0; }
+.symbol-content { height: 189px; flex-direction: row; flex-shrink: 0; }
 .symbol-section { width: 616px; height: 189px; flex-direction: column; flex-shrink: 0; }
 .symbol-section-cn { width: 406px; margin-left: 6px; }
+.symbol-section-emoji { margin-left: 6px; }
+.emoji-offset { flex-shrink: 0; }
 .keyboard-section-heading { width: 100%; height: 24px; color: rgba(255,255,255,0.55); font-size: 17px; font-weight: bold; text-align: left; padding-left: 8px; flex-shrink: 0; }
 .symbol-row { height: 52px; margin-bottom: 4px; flex-shrink: 0; }
 .symbol-key {
@@ -53,9 +62,11 @@
   border: 3px solid rgba(255,255,255,0.06); background-color: #262626;
   color: #ffffff; font-size: 25px; font-weight: bold; text-align: center;
 }
-.snippet-content { width: 1340px; height: 189px; flex-direction: column; flex-shrink: 0; }
+.emoji-key { font-family: 'JSLabActive'; font-weight: normal; }
+.snippet-content { height: 189px; flex-direction: column; flex-shrink: 0; }
 .snippet-row { height: 56px; margin-bottom: 4px; flex-shrink: 0; }
-.snippet-key { height: 52px; margin-right: 6px; border-radius: 26px; border: 3px solid rgba(255,255,255,0.06); background-color: #262626; color: #ffffff; font-size: 18px; font-weight: bold; text-align: center; flex-shrink: 0; }
+.snippet-key { height: 52px; margin-right: 6px; border-radius: 26px; border: 3px solid rgba(255,255,255,0.06); background-color: #262626; color: #ffffff; font-size: 18px; font-weight: bold; text-align: center; flex-shrink: 0; lines: 1; text-overflow: ellipsis; }
+.snippet-empty { width: 324px; height: 56px; color: rgba(255,255,255,0.6); font-size: 22px; text-align: center; }
 .action-row-cn { position: absolute; left: 6px; top: 3px; width: 324px; height: 60px; flex-direction: row; }
 .action-row-five { position: absolute; left: 6px; top: 3px; width: 324px; height: 60px; flex-direction: row; }
 .candidate-bar { width: 192px; height: 60px; margin-left: 6px; border: 3px solid #333333; border-radius: 30px; background-color: #262626; }

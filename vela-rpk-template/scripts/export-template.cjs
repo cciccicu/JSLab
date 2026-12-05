@@ -11,7 +11,7 @@ function files(dir, base=dir) {
     return entry.isDirectory() ? files(absolute,base) : [{name:path.relative(base,absolute).replace(/\\/g,'/'),data:fs.readFileSync(absolute)}];
   }).sort((a,b)=>a.name.localeCompare(b.name));
 }
-async function exportTemplate(project = root, device = 'bandpro') {
+async function exportTemplate(project = root, device = 'bandpro', font = 'bundled') {
   if (!['bandpro','redmi-watch5'].includes(device)) throw new Error('Unsupported template device');
   const target = device === 'bandpro' ? assetRoot : path.join(assetRoot,device);
   const zip=new JSZip();
@@ -42,9 +42,10 @@ async function exportTemplate(project = root, device = 'bandpro') {
     }
   }
   fs.mkdirSync(target,{recursive:true});
-  fs.writeFileSync(path.join(target,'template.zip'),buffer);
-  fs.writeFileSync(path.join(target,'metadata.json'),JSON.stringify({format:1,device,toolkit:'2.0.5',runtimeContract:JSON.parse(fs.readFileSync(path.resolve(root,'../types/runtime-contract.json'),'utf8')).identity,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),sources:hashes,targetSources},null,2)+'\n');
-  console.log('Exported '+device+' template: '+buffer.length+' bytes');
+  const suffix=font==='system' ? '-system-font' : '';
+  fs.writeFileSync(path.join(target,'template'+suffix+'.zip'),buffer);
+  fs.writeFileSync(path.join(target,'metadata'+suffix+'.json'),JSON.stringify({format:1,device,...(font==='system' ? {font} : {}),toolkit:'2.0.5',runtimeContract:JSON.parse(fs.readFileSync(path.resolve(root,'../types/runtime-contract.json'),'utf8')).identity,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),sources:hashes,targetSources},null,2)+'\n');
+  console.log('Exported '+device+' '+font+' template: '+buffer.length+' bytes');
 }
 module.exports = {exportTemplate};
 if (require.main === module) exportTemplate().catch(error=>{console.error(error);process.exitCode=1;});

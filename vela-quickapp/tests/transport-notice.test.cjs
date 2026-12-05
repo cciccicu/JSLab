@@ -26,7 +26,7 @@ function fixture(options = {}) {
     cancelOwnedDialog: () => { if (settle) settle({ action: 'cancel' }); },
     getScriptManager: () => ({ list: async () => [] }),
     getConfigManager: () => ({
-      get: async (key, fallback) => key in config ? config[key] : fallback,
+      get: async (key, fallback) => key in config ? config[key] : key === 'safety.quickAppNoticeShown' || fallback,
       set: async (key, value) => { writes.push({ key, value }); config[key] = value; }
     }),
     getCloudClients: () => ({ deviceAccount: { getDefaultTransport: () => {
@@ -107,4 +107,18 @@ test('leaving the homepage permanently while a notice is open does not mark it d
   state.page.onShow(); await flush();
   state.page.onDestroy(); await flush();
   assert.deepEqual(state.writes, []);
+});
+
+test('the first homepage visit acknowledges the safety notice before the transport notice', async () => {
+  const state = fixture({ config: { 'safety.quickAppNoticeShown': false }, transport: 'fetch' });
+  state.page.onShow(); state.page.onShow();
+  await flush();
+  assert.equal(state.dialogs.length, 1);
+  assert.match(state.dialogs[0].dialog.message, /切勿下载或安装来源不明的快应用/);
+  assert.equal(state.reads(), 0);
+  state.dismiss(); await flush();
+  assert.deepEqual(state.writes, [{ key: 'safety.quickAppNoticeShown', value: true }]);
+  assert.equal(state.reads(), 1);
+  state.page.onShow(); await flush();
+  assert.equal(state.dialogs.length, 1);
 });

@@ -13,7 +13,7 @@ npm run build
 npm test
 ```
 
-`build` 顺序执行源码同步、Pro 与 RW 编译、模板导出，不连接设备。主项目的设备覆盖和模板关于页覆盖在隔离副本中应用，不改写公共源码。
+`build` 顺序执行源码同步、Pro 与 RW 编译、模板导出。每个设备分别生成内置字体和系统字体两种模板。设备覆盖和字体选择在隔离副本中应用。系统字体版去掉自定义字体声明、字体属性和随包字体资源。
 
 ## 同步边界
 
@@ -28,11 +28,13 @@ npm test
 - `jslab-cloud/rpk-template/template.zip` 与 `metadata.json`；
 - 同目录下 `redmi-watch5/template.zip` 与 `metadata.json`。
 
+两个设备目录各有一份系统字体版 `template-system-font.zip` 和 `metadata-system-font.json`。
+
 元数据记录模板、源文件、设备覆盖与运行契约摘要。导出会排除调试 sourcemap、工具链默认签名和旧元数据；模板不包含用户源码或私钥。
 
 源码同步、导出与校验共用 `scripts/source-content.cjs`：代码、配置和许可文本统一为 LF 换行后计算摘要，字体与图片按原始字节计算。Git 在 Windows 与 Linux 上转换文本换行不会使模板失效；模板 ZIP 本身仍按原始字节校验。
 
-修改引擎后运行完整 `npm run build`，并在云插件运行 `npm run check:rpk-template`。一次引擎更新应同时提交同步后的源文件、两个设备模板及元数据。
+修改引擎后运行完整 `npm run build`，并在云插件运行 `npm run check:rpk-template`。一次引擎更新应同时提交同步后的源文件、两个设备的各字体模板及元数据。
 
 ## 云端装配
 

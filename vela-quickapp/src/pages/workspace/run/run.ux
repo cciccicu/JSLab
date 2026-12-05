@@ -6,23 +6,47 @@
           <text class="empty-title">{{emptyTitle}}</text>
           <text class="empty-detail">{{emptyDetail}}</text>
         </div>
-        <div for="{{node in uiNodes}}" tid="id" class="node-wrap {{'node-' + node.kind}}" style="{{ { left: '' + (node.x) + 'px', top: '' + (node.y) + 'px', width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', backgroundColor: '' + (node.background), borderRadius: '' + (node.radius) + 'px' } }}" @click="onNodePress(node.id, node.kind)">
-          <text if="{{node.kind === 'heading' || node.kind === 'text'}}" class="ui-text" style="{{ { color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', fontWeight: '' + (node.bold), textAlign: '' + (node.align), lines: '' + (node.lines) } }}">{{node.text}}</text>
-          <text elif="{{node.kind === 'button'}}" class="ui-text" style="{{ { width: '' + (node.width > 16 ? node.width - 16 : 0) + 'px', color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', lines: '' + (node.lines), fontWeight: '' + 'bold', textAlign: '' + 'center' } }}">{{node.text}}</text>
-          <div elif="{{node.kind === 'switch'}}" class="control-copy" style="{{ { width: '' + (node.copyWidth) + 'px' } }}">
-            <text class="control-label" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.color) } }}">{{node.text}}</text>
-            <text if="{{node.detail}}" class="control-detail" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.detailColor) } }}">{{node.detail}}</text>
+        <!-- 保留未声明新回调的节点结构，仅在交互分支绑定原生触摸事件。 -->
+        <block for="{{node in uiNodes}}" tid="id">
+          <div if="{{!node.interactive}}" class="node-wrap {{'node-' + node.kind}}" style="{{ { left: '' + (node.x) + 'px', top: '' + (node.y) + 'px', width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', backgroundColor: '' + (node.background), borderRadius: '' + (node.radius) + 'px' } }}" @click="onNodePress(node.id, node.kind)">
+            <text if="{{node.kind === 'heading' || node.kind === 'text'}}" class="ui-text" style="{{ { color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', fontWeight: '' + (node.bold), textAlign: '' + (node.align), lines: '' + (node.lines) } }}">{{node.text}}</text>
+            <text elif="{{node.kind === 'button'}}" class="ui-text" style="{{ { width: '' + (node.width > 16 ? node.width - 16 : 0) + 'px', color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', lines: '' + (node.lines), fontWeight: '' + 'bold', textAlign: '' + 'center' } }}">{{node.text}}</text>
+            <div elif="{{node.kind === 'switch'}}" class="control-copy" style="{{ { width: '' + (node.copyWidth) + 'px' } }}">
+              <text class="control-label" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.color) } }}">{{node.text}}</text>
+              <text if="{{node.detail}}" class="control-detail" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.detailColor) } }}">{{node.detail}}</text>
+            </div>
+            <div elif="{{node.kind === 'slider' || node.kind === 'progress'}}" class="value-header" style="{{ { width: '' + (node.width - 32) + 'px' } }}">
+              <text class="value-label" style="{{ { color: '' + (node.color) } }}">{{node.text}}</text>
+              <text class="value-text" style="{{ { color: '' + (node.accent) } }}">{{node.kind === 'progress' ? node.percent + '%' : node.value}}</text>
+            </div>
+            <qrcode elif="{{node.kind === 'qrcode'}}" value="{{node.value}}" style="{{ { width: '' + (node.qrSize) + 'px', height: '' + (node.qrSize) + 'px', color: '' + (node.color), backgroundColor: '' + (node.background) } }}"></qrcode>
+            <image elif="{{(node.kind === 'image' || node.kind === 'canvas') && node.src}}" class="ui-image" src="{{node.src}}" style="{{ { width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', objectFit: '' + (node.fit) } }}" @complete="onImageLoaded(node.id, node.src)" @error="onImageError(node.id, node.src)"></image>
+            <switch if="{{node.kind === 'switch'}}" class="ui-switch" checked="{{node.checked}}" style="{{ { trackColor: '' + (node.accent), thumbColor: '' + (node.thumbColor) } }}" @change="onSwitchChange(node.id)"></switch>
+            <slider elif="{{node.kind === 'slider'}}" class="ui-slider" min="{{node.min}}" max="{{node.max}}" step="{{node.step}}" value="{{node.value}}" style="{{ { width: '' + (node.width - 32) + 'px', height: '' + (node.height - 60) + 'px', color: '' + (node.trackColor), selectedColor: '' + (node.accent), blockColor: '' + (node.thumbColor) } }}" onchange="onSliderChange(node.id)"></slider>
+            <progress elif="{{node.kind === 'progress'}}" class="ui-progress" percent="{{node.percent}}" style="{{ { width: '' + (node.width - 32) + 'px', color: '' + (node.accent), layerColor: '' + (node.trackColor) } }}"></progress>
           </div>
-          <div elif="{{node.kind === 'slider' || node.kind === 'progress'}}" class="value-header" style="{{ { width: '' + (node.width - 32) + 'px' } }}">
-            <text class="value-label" style="{{ { color: '' + (node.color) } }}">{{node.text}}</text>
-            <text class="value-text" style="{{ { color: '' + (node.accent) } }}">{{node.kind === 'progress' ? node.percent + '%' : node.value}}</text>
+          <div else class="node-wrap {{'node-' + node.kind}}" style="{{ { left: '' + (node.x) + 'px', top: '' + (node.y) + 'px', width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', backgroundColor: '' + (node.background), borderRadius: '' + (node.radius) + 'px' } }}" @click="onInteractiveNodePress(node.id, node.kind)"
+            @longpress="onNodeEvent(node.id, 'onLongPress')"
+            @touchstart="onNodeEvent(node.id, 'onTouchStart')"
+            @touchmove="onNodeEvent(node.id, 'onTouchMove')"
+            @touchend="onNodeEvent(node.id, 'onTouchEnd')">
+            <text if="{{node.kind === 'heading' || node.kind === 'text'}}" class="ui-text" style="{{ { color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', fontWeight: '' + (node.bold), textAlign: '' + (node.align), lines: '' + (node.lines) } }}">{{node.text}}</text>
+            <text elif="{{node.kind === 'button'}}" class="ui-text" style="{{ { width: '' + (node.width > 16 ? node.width - 16 : 0) + 'px', color: '' + (node.color), fontSize: '' + (node.size) + 'px', lineHeight: '' + (node.lineHeight) + 'px', lines: '' + (node.lines), fontWeight: '' + 'bold', textAlign: '' + 'center' } }}">{{node.text}}</text>
+            <div elif="{{node.kind === 'switch'}}" class="control-copy" style="{{ { width: '' + (node.copyWidth) + 'px' } }}">
+              <text class="control-label" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.color) } }}">{{node.text}}</text>
+              <text if="{{node.detail}}" class="control-detail" style="{{ { width: '' + (node.copyWidth) + 'px', color: '' + (node.detailColor) } }}">{{node.detail}}</text>
+            </div>
+            <div elif="{{node.kind === 'slider' || node.kind === 'progress'}}" class="value-header" style="{{ { width: '' + (node.width - 32) + 'px' } }}">
+              <text class="value-label" style="{{ { color: '' + (node.color) } }}">{{node.text}}</text>
+              <text class="value-text" style="{{ { color: '' + (node.accent) } }}">{{node.kind === 'progress' ? node.percent + '%' : node.value}}</text>
+            </div>
+            <qrcode elif="{{node.kind === 'qrcode'}}" value="{{node.value}}" style="{{ { width: '' + (node.qrSize) + 'px', height: '' + (node.qrSize) + 'px', color: '' + (node.color), backgroundColor: '' + (node.background) } }}"></qrcode>
+            <image elif="{{(node.kind === 'image' || node.kind === 'canvas') && node.src}}" class="ui-image" src="{{node.src}}" style="{{ { width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', objectFit: '' + (node.fit) } }}" @complete="onImageLoaded(node.id, node.src)" @error="onImageError(node.id, node.src)"></image>
+            <switch if="{{node.kind === 'switch'}}" class="ui-switch" checked="{{node.checked}}" style="{{ { trackColor: '' + (node.accent), thumbColor: '' + (node.thumbColor) } }}" @change="onSwitchChange(node.id)"></switch>
+            <slider elif="{{node.kind === 'slider'}}" class="ui-slider" min="{{node.min}}" max="{{node.max}}" step="{{node.step}}" value="{{node.value}}" style="{{ { width: '' + (node.width - 32) + 'px', height: '' + (node.height - 60) + 'px', color: '' + (node.trackColor), selectedColor: '' + (node.accent), blockColor: '' + (node.thumbColor) } }}" onchange="onSliderChange(node.id)"></slider>
+            <progress elif="{{node.kind === 'progress'}}" class="ui-progress" percent="{{node.percent}}" style="{{ { width: '' + (node.width - 32) + 'px', color: '' + (node.accent), layerColor: '' + (node.trackColor) } }}"></progress>
           </div>
-          <qrcode elif="{{node.kind === 'qrcode'}}" value="{{node.value}}" style="{{ { width: '' + (node.qrSize) + 'px', height: '' + (node.qrSize) + 'px', color: '' + (node.color), backgroundColor: '' + (node.background) } }}"></qrcode>
-          <image elif="{{(node.kind === 'image' || node.kind === 'canvas') && node.src}}" class="ui-image" src="{{node.src}}" style="{{ { width: '' + (node.width) + 'px', height: '' + (node.height) + 'px', objectFit: '' + (node.fit) } }}" @complete="onImageLoaded(node.id, node.src)" @error="onImageError(node.id, node.src)"></image>
-          <switch if="{{node.kind === 'switch'}}" class="ui-switch" checked="{{node.checked}}" style="{{ { trackColor: '' + (node.accent), thumbColor: '' + (node.thumbColor) } }}" @change="onSwitchChange(node.id)"></switch>
-          <slider elif="{{node.kind === 'slider'}}" class="ui-slider" min="{{node.min}}" max="{{node.max}}" step="{{node.step}}" value="{{node.value}}" style="{{ { width: '' + (node.width - 32) + 'px', height: '' + (node.height - 60) + 'px', color: '' + (node.trackColor), selectedColor: '' + (node.accent), blockColor: '' + (node.thumbColor) } }}" onchange="onSliderChange(node.id)"></slider>
-          <progress elif="{{node.kind === 'progress'}}" class="ui-progress" percent="{{node.percent}}" style="{{ { width: '' + (node.width - 32) + 'px', color: '' + (node.accent), layerColor: '' + (node.trackColor) } }}"></progress>
-        </div>
+        </block>
         <div if="{{error}}" class="error-card" style="{{ { top: '' + (errorTop) + 'px' } }}">
           <text class="error-title">运行错误</text>
           <text class="error-text">{{error}}</text>
@@ -41,6 +65,13 @@
     <marquee if="{{showTopBar && pageTitle.length > 5}}" class="title-marquee" scrollamount="4" loop="-1">{{pageTitle}}</marquee>
     <img if="{{showTopBar}}" static src="/common/images/back.png" class="btn btn-left-top" @click="onBack" />
     <img if="{{showTopBar}}" static src="/common/images/rerun.png" class="btn btn-right-top" @click="reload" />
+    <div if="{{securityWarning}}" class="run-security-overlay">
+      <div class="run-security-card">
+        <text class="run-security-title">高风险警告</text>
+        <text class="run-security-message">已阻止高风险文件访问。仅运行来源可信、内容可确认的脚本。</text>
+        <div class="run-security-action" @click="closeUnsafeScript"><text class="run-security-action-text">关闭脚本</text></div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -51,6 +82,7 @@ import { vibrate } from '../../../utils/core/uiFeedback.js';
 import { getCurrentClock, startPageClock, stopPageClock } from '../../../utils/core/time.js';
 import { getPageElement, scheduleNextTick } from '../../../utils/core/runtimeCompat.js';
 import { createScriptRuntimeApi } from '../../../utils/runtime/scriptRuntimeApi.js';
+import { requireScriptModule } from '../../../utils/runtime/scriptFileAccess.js';
 import { SCREEN } from '../../../utils/core/screen.js';
 import { createUiSession } from '../../../utils/runtime/uiRuntime.js';
 import { createUiPublisher } from '../../../utils/runtime/uiPublisher.js';
@@ -60,7 +92,7 @@ export default {
   private: {
     screen:SCREEN, nowTime:'00:00', view:'console', pageTitle:'脚本', showTopBar:true, hasUi:false,
     contentTopPadding:SCREEN.header, uiNodes:[], emptyTitle:'空界面', emptyDetail:'脚本未提供显示组件',
-    error:'', logText:'', layoutHeight:SCREEN.height, contentEnd:SCREEN.header, errorTop:SCREEN.header
+    error:'', logText:'', layoutHeight:SCREEN.height, contentEnd:SCREEN.header, errorTop:SCREEN.header, securityWarning:false
   },
   onInit() {
     const start = this.$app.$def.runnerSource;
@@ -81,10 +113,14 @@ export default {
     state.session.setVisible(false);
     this.updateTime();
     this.pageTitle=state.start.name.slice(0,80);
-    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this,
-      isActive:() => state.active && !state.navigating && !state.pending, reload:() => this.reload(), exit:() => this.navigate('exit') });
+    const warnFileAccess = () => this.warnFileAccess();
+    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this, warnFileAccess,
+      isActive:() => state.active && !state.navigating && !state.pending && !this.securityWarning,
+      reload:() => this.reload(), exit:() => this.navigate('exit') });
     try {
-      const execute=new Function('console','ui','dialog','script','system',state.start.code);
+      // A surrounding binding keeps the script's existing parameters and lets it declare its own local require.
+      const createExecutor = new Function('require', 'return function (console,ui,dialog,script,system) {\n' + state.start.code + '\n};');
+      const execute = createExecutor(name => requireScriptModule(name, warnFileAccess));
       const result=execute(state.logs.console,state.session.ui,runtime.dialog,runtime.script,runtime.system);
       if (result && typeof result.then === 'function') result.then(null,error => this.reportError(error));
     } catch (error) { this.reportError(error); }
@@ -95,6 +131,7 @@ export default {
     const state=runs.get(this); if (!state || !state.active) return;
     state.visible=true; this.$app.$def.deliverDialog(this);
     if (state.pending) { const action=state.pending; state.pending=null; this.navigate(action); return; }
+    if (this.securityWarning) return;
     state.session.setVisible(this.view === 'ui');
     if (this.view === 'console') this.flushLogs();
     this.updateTime();
@@ -113,8 +150,17 @@ export default {
     runs.delete(this);
   },
   updateTime() { this.nowTime=getCurrentClock(); },
+  warnFileAccess() {
+    const state = runs.get(this);
+    if (!state || !state.active || this.securityWarning) return;
+    this.securityWarning = true;
+    state.session.setVisible(false);
+    try { this.$app.$def.closeOwnedDialog(this); }
+    catch (error) { this.reportError(error); }
+  },
+  closeUnsafeScript() { this.navigate('exit'); },
   showUi() {
-    const state=runs.get(this); if (!state || !state.active || state.navigating || state.pending || !state.session.hasFrame()) return false;
+    const state=runs.get(this); if (!state || !state.active || state.navigating || state.pending || this.securityWarning || !state.session.hasFrame()) return false;
     const previousView=this.view;
     this.view='ui'; this.pageTitle=state.uiTitle; this.showTopBar=state.header; this.contentTopPadding=state.header ? SCREEN.header : SCREEN.topInset;
     if (state.logTimer !== null) clearTimeout(state.logTimer); state.logTimer=null;
@@ -131,7 +177,7 @@ export default {
     if (state.visible) this.flushLogs();
   },
   restoreUi() { const state=runs.get(this); if (state) state.session.ui.show(); },
-  onBack() { vibrate('short'); if (this.view === 'ui') this.showConsole(); else this.navigate('exit'); },
+  onBack() { vibrate('short'); if (!this.securityWarning && this.view === 'ui') this.showConsole(); else this.navigate('exit'); },
   onBackPress() { this.onBack(); return true; },
   reload() { this.navigate('reload'); },
   navigate(action) {
@@ -182,9 +228,22 @@ export default {
   },
   onImageLoaded(id,src) { const state=runs.get(this); if (state && state.session) state.session.imageLoaded(id,src); },
   onImageError(id,src) { this.onImageLoaded(id,src); this.reportError(new Error('图片加载失败：' + id + '，请检查图片格式和地址')); },
-  // Native controls can bubble clicks; only buttons use the root click target.
+  // Native controls keep their own change events. A legacy button still takes precedence.
   onNodePress(id,kind) { if (kind === 'button') this.onButtonPress(id); },
-  onButtonPress(id) { const state=runs.get(this); if (state && state.session.invoke(id)) vibrate('short'); },
+  onInteractiveNodePress(id,kind,event) {
+    if (kind === 'button' && this.onButtonPress(id)) return;
+    if (this.onNodeEvent(id,'onClick',event) && kind === 'button') vibrate('short');
+  },
+  onButtonPress(id) {
+    const state=runs.get(this);
+    if (!state || !state.session.invoke(id)) return false;
+    vibrate('short');
+    return true;
+  },
+  onNodeEvent(id,type,event) {
+    const state=runs.get(this);
+    return !!(state && state.session && state.session.invokeEvent(id,type,event));
+  },
   onSwitchChange(id,event) { const data=event && event.detail ? event.detail : event; const state=runs.get(this); if (state) state.session.invoke(id,!!(data && data.checked)); },
   onSliderChange(id,event) { const data=event && event.detail ? event.detail : event; if (data && data.isFromUser === false) return; const state=runs.get(this); if (state) state.session.invoke(id,Number(data && data.progress)||0); }
 };
@@ -192,4 +251,10 @@ export default {
 
 <style>
 @import "./run.css";
+.run-security-overlay { position:absolute; top:0px; left:0px; width:100%; height:100%; background-color:#211013; justify-content:center; align-items:center; }
+.run-security-card { width:88%; padding:20px; border-radius:30px; background-color:#422025; flex-direction:column; align-items:center; }
+.run-security-title { width:100%; color:#ff9d99; font-size:30px; line-height:40px; font-weight:bold; text-align:center; }
+.run-security-message { width:100%; color:#fff2f0; font-size:22px; line-height:32px; text-align:center; margin-top:12px; }
+.run-security-action { width:80%; height:64px; margin-top:18px; border-radius:32px; background-color:#b42332; justify-content:center; align-items:center; }
+.run-security-action-text { color:#ffffff; font-size:24px; font-weight:bold; text-align:center; }
 </style>

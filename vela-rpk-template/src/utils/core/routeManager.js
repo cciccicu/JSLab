@@ -11,6 +11,7 @@ const ROUTES = {
   settingsEditor: '/settings/editor',
   settingsFonts: '/settings/editor/fonts',
   settingsHighlight: '/settings/editor/highlight',
+  settingsShortcuts: '/settings/editor/shortcuts',
   settingsAbout: '/settings/about',
   settingsHelp: '/settings/help',
   settingsCloud: '/settings/cloud',

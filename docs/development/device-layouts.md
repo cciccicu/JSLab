@@ -35,9 +35,9 @@ npm run release:community:watch5
 ```
 
 调试构建使用 `build:bandpro`、`build:watch5`。以上命令不连接模拟器、ADB 或设备。
-旧 `build` / `release` 命令仍构建默认手环布局；`release` 前需保留 `dist/` 内旧产物。
-新的设备入口在 `release-archive/` 输出安装包，同名旧包先备份；编译结果保留在
-其 `device-builds/` 下以便检查样式。
+旧 `build` / `release` 命令仍构建默认手环布局。
+新的设备入口在 `release-archive/` 输出安装包，同版本重建时覆盖旧包；编译结果按设备、发行类型和版本保存在
+其 `device-builds/` 下以便检查样式，同版本重建时覆盖。
 
 ## Watch 5 几何
 

@@ -13,6 +13,7 @@ import uploadtask from '@system.uploadtask';
 import request from '@system.request';
 import crypto from '@system.crypto';
 import { createScriptDialogApi } from './scriptDialogApi.js';
+import { createScriptFileAccess } from './scriptFileAccess.js';
 import { loadOptionalSystemModule } from '../core/runtimeCompat.js';
 import { showToast } from '../core/uiFeedback.js';
 
@@ -48,8 +49,14 @@ export function createScriptRuntimeApi(appDefinition, options) {
     dialog: createScriptDialogApi(appDefinition, isActive, options.owner),
     system: {
       device,
-      files: file,
-      http: { request: options => fetch.fetch(options) },
+      files: createScriptFileAccess(file, options.warnFileAccess),
+      http: {
+        request: reqOptions => (
+          appDefinition && typeof appDefinition.requestScriptHttp === 'function'
+            ? appDefinition.requestScriptHttp(reqOptions)
+            : fetch.fetch(reqOptions)
+        )
+      },
       download: { start: options => request.download(options), wait: options => request.onDownloadComplete(options) },
       upload: { file: options => uploadtask.uploadFile(options) },
       companion: interconnect,

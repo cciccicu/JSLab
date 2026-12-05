@@ -1,0 +1,163 @@
+<template>
+  <div class="page">
+    <scroll class="scroll" scroll-y="true" bounces="true">
+      <div if="{{ready}}" class="item" @click="editShortcut(-1)">
+        <div class="item-content">
+          <text class="itemtext">新增快捷词</text>
+          <text class="itemtext2">{{shortcuts.length}} / {{maxShortcuts}} 条</text>
+        </div>
+        <img static src="/common/images/enter.png" class="enter-icon" />
+      </div>
+
+      <div if="{{ready}}" class="item" @click="restoreDefaults">
+        <text class="itemtext">恢复默认</text>
+        <img static src="/common/images/enter.png" class="enter-icon" />
+      </div>
+
+      <div for="{{(index, shortcut) in shortcuts}}" class="item" @click="openActions(index)">
+        <text class="itemtext">{{shortcut}}</text>
+        <img static src="/common/images/enter.png" class="enter-icon" />
+      </div>
+    </scroll>
+
+    <img static src="/common/images/hd.png" class="topbar" />
+    <text class="time-text">{{nowTime}}</text>
+    <text class="title-text">JS 快捷词</text>
+    <img static src="/common/images/back.png" class="back-button" @click="goBack" />
+  </div>
+</template>
+
+<script>
+import { back } from '../../../../utils/core/routeManager.js';
+import { showToast, vibrate } from '../../../../utils/core/uiFeedback.js';
+import { getCurrentClock, startPageClock, stopPageClock } from '../../../../utils/core/time.js';
+import { formatError } from '../../../../utils/core/userError.js';
+import {
+  SHORTCUTS_CONFIG_KEY, MAX_SHORTCUTS, MAX_SHORTCUT_LENGTH, getDefaultShortcuts, isValidShortcut
+} from '../../../../components/InputMethod/snippets.js';
+
+export default {
+  private: {
+    nowTime: '00:00',
+    shortcuts: [],
+    maxShortcuts: MAX_SHORTCUTS,
+    ready: false,
+    busy: false
+  },
+
+  async onInit() {
+    this.nowTime = getCurrentClock();
+    try {
+      const shortcuts = await this.$app.$def.getConfigManager().get(SHORTCUTS_CONFIG_KEY, null);
+      if (this.destroyed) return;
+      this.shortcuts = shortcuts === null ? getDefaultShortcuts() : shortcuts;
+      this.ready = true;
+    } catch (error) {
+      if (!this.destroyed) showToast(formatError(error, '读取 JS 快捷词'));
+    }
+  },
+
+  onShow() {
+    startPageClock(this);
+    this.$app.$def.deliverDialog(this);
+  },
+
+  onHide() { stopPageClock(this); },
+
+  onDestroy() {
+    this.destroyed = true;
+    stopPageClock(this);
+    this.$app.$def.cancelOwnedDialog(this);
+  },
+
+  async ask(type, options) {
+    this.busy = true;
+    vibrate('short');
+    try {
+      return await this.$app.$def.openDialog(type, options, this);
+    } catch (error) {
+      if (!this.destroyed) showToast(formatError(error, '打开快捷词对话框'));
+    } finally {
+      if (!this.destroyed) this.busy = false;
+    }
+  },
+
+  async saveShortcuts(shortcuts) {
+    this.busy = true;
+    try {
+      await this.$app.$def.getConfigManager().set(SHORTCUTS_CONFIG_KEY, shortcuts);
+      if (!this.destroyed) this.shortcuts = shortcuts === null ? getDefaultShortcuts() : shortcuts;
+    } catch (error) {
+      if (!this.destroyed) showToast(formatError(error, '保存 JS 快捷词'));
+    } finally {
+      if (!this.destroyed) this.busy = false;
+    }
+  },
+
+  async editShortcut(index) {
+    if (!this.ready || this.busy) return;
+    const adding = index < 0;
+    if (adding && this.shortcuts.length >= MAX_SHORTCUTS) {
+      showToast('最多保存 ' + MAX_SHORTCUTS + ' 条快捷词');
+      return;
+    }
+    const result = await this.ask('text', {
+      title: adding ? '新增快捷词' : '修改快捷词',
+      message: '仅限单行，保留首尾空格',
+      value: adding ? '' : this.shortcuts[index],
+      maxLength: MAX_SHORTCUT_LENGTH,
+      required: true
+    });
+    if (this.destroyed || !result || result.action !== 'confirm') return;
+    if (!isValidShortcut(result.value)) {
+      showToast('请输入非空的单行快捷词');
+      return;
+    }
+    const shortcuts = this.shortcuts.slice();
+    if (adding) shortcuts.push(result.value);
+    else shortcuts[index] = result.value;
+    return this.saveShortcuts(shortcuts);
+  },
+
+  async openActions(index) {
+    if (this.busy) return;
+    const result = await this.ask('select', {
+      title: this.shortcuts[index].trim(),
+      items: [
+        { label: '修改', value: 'edit' },
+        { label: '上移', value: 'up', disabled: index === 0 },
+        { label: '下移', value: 'down', disabled: index === this.shortcuts.length - 1 },
+        { label: '删除', value: 'delete' }
+      ]
+    });
+    if (this.destroyed || !result || result.action !== 'confirm') return;
+    if (result.value === 'edit') return this.editShortcut(index);
+    const shortcuts = this.shortcuts.slice();
+    const removed = shortcuts.splice(index, 1)[0];
+    if (result.value !== 'delete') {
+      const next = index + (result.value === 'up' ? -1 : 1);
+      shortcuts.splice(next, 0, removed);
+    }
+    return this.saveShortcuts(shortcuts);
+  },
+
+  async restoreDefaults() {
+    if (!this.ready || this.busy) return;
+    const result = await this.ask('confirm', {
+      title: '恢复默认',
+      message: '用内置快捷词替换当前列表？'
+    });
+    if (this.destroyed || !result || result.action !== 'confirm') return;
+    return this.saveShortcuts(null);
+  },
+
+  goBack() {
+    vibrate('short');
+    back();
+  }
+};
+</script>
+
+<style>
+@import "./shortcuts.css";
+</style>

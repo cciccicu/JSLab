@@ -49,6 +49,7 @@ import { showToast, vibrate } from '../../../utils/core/uiFeedback.js';
 import { getCurrentClock, startPageClock, stopPageClock } from '../../../utils/core/time.js';
 import { getTemplates } from '../../../data/scriptTemplates.js';
 import { formatError } from '../../../utils/core/userError.js';
+import { previousCodePointStart } from '../../../utils/files/textEncoding.js';
 
 export default {
   private: {
@@ -99,7 +100,7 @@ export default {
 
   onInputMethodDelete() {
     if (this.fileName.length > 0) {
-      this.fileName = this.fileName.slice(0, -1);
+      this.fileName = this.fileName.slice(0, previousCodePointStart(this.fileName, this.fileName.length));
     }
   },
   onInputMethodComplete(evt) {

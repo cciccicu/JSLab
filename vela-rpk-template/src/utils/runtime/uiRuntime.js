@@ -14,6 +14,7 @@ export function createUiSession(host) {
   let nodes = [];
   let cache = null;
   let handlers = Object.create(null);
+  let leafEvents = Object.create(null);
   let forcePublish = false;
   let visible = true;
   let dirty = false;
@@ -38,6 +39,7 @@ export function createUiSession(host) {
       cache = result.cache;
       // Refresh callbacks even when every painted field is unchanged.
       handlers = result.handlers;
+      leafEvents = result.leafEvents;
       if (changed) nodes = result.nodes;
       hasFrame = true;
       frameHeight = result.height;
@@ -61,6 +63,16 @@ export function createUiSession(host) {
     nextTurn.then(() => { if (queued && visible) flush(); else queued = false; });
   }
 
+  function invokeHandler(callbacks, key, value) {
+    if (!active || !visible || !callbacks || typeof callbacks[key] !== 'function') return false;
+    try {
+      if (host.clearError && host.clearError()) refresh();
+      const result = callbacks[key](value);
+      if (result && typeof result.then === 'function') result.then(null, error => { if (active) host.error(error); });
+    } catch (error) { if (active) host.error(error); }
+    return true;
+  }
+
   const ui = {
     version: 2,
     getWidth() { return getUiWidth(); },
@@ -69,7 +81,7 @@ export function createUiSession(host) {
       if (rendering) throw new Error('不要在 UI 渲染函数中调用 ui.render');
       if (host.clearError) host.clearError();
       // Snapshot only explicit submissions; ordinary signal refresh stays lean.
-      const previous = { source, hasSource, nodes, cache, handlers, hasFrame, frameHeight, frameEnd, dirty, visible };
+      const previous = { source, hasSource, nodes, cache, handlers, leafEvents, hasFrame, frameHeight, frameEnd, dirty, visible };
       source = view;
       hasSource = true;
       let success = flush();
@@ -79,7 +91,7 @@ export function createUiSession(host) {
       }
       if (!success) {
         source = previous.source; hasSource = previous.hasSource;
-        nodes = previous.nodes; cache = previous.cache; handlers = previous.handlers;
+        nodes = previous.nodes; cache = previous.cache; handlers = previous.handlers; leafEvents = previous.leafEvents;
         hasFrame = previous.hasFrame; frameHeight = previous.frameHeight; frameEnd = previous.frameEnd;
         dirty = previous.dirty; visible = previous.visible; forcePublish = true;
         // Restore a previous accepted frame after a partially rejected publish.
@@ -155,15 +167,11 @@ export function createUiSession(host) {
       }
       return true;
     },
-    invoke(id, value) {
-      if (!active || !visible || typeof handlers[id] !== 'function') return false;
-      try {
-        if (host.clearError && host.clearError()) refresh();
-        const result = handlers[id](value);
-        if (result && typeof result.then === 'function') result.then(null, error => { if (active) host.error(error); });
-      } catch (error) { if (active) host.error(error); }
-      return true;
-    },
-    dispose() { active = false; queued = false; source = null; nodes = []; cache = null; handlers = Object.create(null); media.dispose(); }
+    invoke(id, value) { return invokeHandler(handlers, id, value); },
+    invokeEvent(id, type, event) { return invokeHandler(leafEvents[id], type, event); },
+    dispose() {
+      active = false; queued = false; source = null; nodes = []; cache = null;
+      handlers = Object.create(null); leafEvents = Object.create(null); media.dispose();
+    }
   };
 }

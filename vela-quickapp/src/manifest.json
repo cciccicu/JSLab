@@ -1,8 +1,8 @@
 {
   "package": "icu.ccicc.jslab",
   "name": "JSLab",
-  "versionName": "2.0.8",
-  "versionCode": 2080,
+  "versionName": "2.0.9",
+  "versionCode": 2091,
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
   "deviceTypeList": [
@@ -115,6 +115,10 @@
       "pages/settings/editor/highlight": {
         "component": "highlight",
         "path": "/settings/editor/highlight"
+      },
+      "pages/settings/editor/shortcuts": {
+        "component": "shortcuts",
+        "path": "/settings/editor/shortcuts"
       },
       "pages/settings/about": {
         "component": "about",

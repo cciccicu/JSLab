@@ -52,7 +52,7 @@ change("if (this.view === 'console') this.flushLogs();", "if (state.logs && this
 change('state.visible=false; state.session.setVisible(false);', 'state.visible=false; if (state.session) state.session.setVisible(false);');
 change('if (state) state.session.ui.show();', 'if (state && state.session) state.session.ui.show();');
 change("state && state.active && state.visible && this.view === 'console'", "state && state.logs && state.active && state.visible && this.view === 'console'");
-change("onBack() { vibrate('short'); if (this.view === 'ui') this.showConsole(); else this.navigate('exit'); },", "onBack() { vibrate('short'); const state=runs.get(this); if (!state || !state.session) app.terminate(); else if (this.view === 'ui') this.showConsole(); else this.navigate('exit'); },\n  showAbout() { router.push({uri:'/about'}); },");
+change("onBack() { vibrate('short'); if (!this.securityWarning && this.view === 'ui') this.showConsole(); else this.navigate('exit'); },", "onBack() { vibrate('short'); const state=runs.get(this); if (!state || !state.session) app.terminate(); else if (!this.securityWarning && this.view === 'ui') this.showConsole(); else this.navigate('exit'); },\n  showAbout() { router.push({uri:'/about'}); },");
 change('static src="/common/images/rerun.png" class="btn btn-right-top" @click="reload"', 'static src="/common/images/info.png" class="btn btn-right-top" @click="showAbout"');
 run = run.replaceAll('<img ', '<image ');
 change('class="console-content" scroll-y="true"', 'class="console-content" style="{{ { top: \'\' + (showTopBar ? screen.header : screen.topInset) + \'px\', height: \'\' + (screen.height - (showTopBar ? screen.header : screen.topInset)) + \'px\' } }}" scroll-y="true"');
