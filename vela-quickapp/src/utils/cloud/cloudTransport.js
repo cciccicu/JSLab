@@ -5,6 +5,7 @@ import configManager from '../core/configManager.js';
 import { cleanDetail, createNativeError } from '../core/userError.js';
 import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';
 import manifest from '../../manifest.json';
+import { buildTelemetryQuery, flushPendingErrors, setTelemetryErrorSender } from './telemetry.js';
 
 // app.ux binds its single Interconnect sender for all cloud clients.
 let cloudProxyRequest = null;
@@ -82,9 +83,23 @@ function readFetchDeviceInfo() {
   return fetchDeviceInfoPromise;
 }
 
+let cachedDefaultTransport = null;
 export function getDefaultTransport() {
-  if (!isDirectFetchSupported()) return Promise.resolve('interconnect');
-  return readFetchDeviceInfo().then(info => normalizeTransport('', info));
+  if (!isDirectFetchSupported()) {
+    cachedDefaultTransport = 'interconnect';
+    return Promise.resolve('interconnect');
+  }
+  return readFetchDeviceInfo().then((info) => {
+    cachedDefaultTransport = normalizeTransport('', info);
+    return cachedDefaultTransport;
+  });
+}
+
+export function getCachedTransport() {
+  if (!isDirectFetchSupported()) return 'interconnect';
+  const saved = configManager.getCached('cloud.transport', '');
+  if (saved === 'fetch' || saved === 'interconnect') return saved;
+  return cachedDefaultTransport;
 }
 
 export function getTransport() {
@@ -152,12 +167,24 @@ export function request(path, options) {
     if (!values[3]) throw new Error('server_not_selected');
     const headers = { 'Content-Type': 'application/json' };
     if (values[1]) headers.Authorization = 'Bearer ' + values[1];
+    const origin = resolveOrigin(values[0]);
+    const isOfficialOrigin = origin === OFFICIAL_ORIGIN;
+    const transportMode = normalizeTransport(values[2]);
+    const telemetryPromise = isOfficialOrigin && path.indexOf('/telemetry/') === -1
+      ? buildTelemetryQuery({ transport: transportMode, paired: hasDeviceToken })
+      : Promise.resolve('');
+    return telemetryPromise.then((telemetryQuery) => {
     // Query fields also pass through older companion proxies, which only allow
     // three standard headers. Read the build manifest, not a duplicated version.
     const separator = path.indexOf('?') === -1 ? '?' : '&';
-    const url = resolveOrigin(values[0]) + path + separator +
+    const url = origin + path + separator +
       'jslabVersion=' + encodeURIComponent(manifest.versionName) +
-      '&jslabVersionCode=' + encodeURIComponent(manifest.versionCode);
+      '&jslabVersionCode=' + encodeURIComponent(manifest.versionCode) +
+      (telemetryQuery ? '&' + telemetryQuery : '');
+    const onSuccess = (body) => {
+      if (isOfficialOrigin && path.indexOf('/telemetry/') === -1) flushPendingErrors();
+      return body;
+    };
     const handle = (status, rawBody) => {
       let body;
       try { body = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody; }
@@ -174,7 +201,7 @@ export function request(path, options) {
         responseError.status = Number(status) || 0;
         throw responseError;
       }
-      if (status >= 200 && status < 300 && body.ok !== false) return body;
+      if (status >= 200 && status < 300 && body.ok !== false) return onSuccess(body);
       const requestError = new Error(body && body.error ? body.error : 'cloud_http_' + status);
       requestError.status = status;
       requestError.body = body;
@@ -187,7 +214,7 @@ export function request(path, options) {
       }
       throw requestError;
     };
-    if (normalizeTransport(values[2]) === 'interconnect') {
+    if (transportMode === 'interconnect') {
       if (!cloudProxyRequest) return Promise.reject(new Error('cloud_proxy_unavailable'));
       return cloudProxyRequest({
         url,
@@ -245,5 +272,78 @@ export function request(path, options) {
         }
       }); } catch (error) { finish(reject, error); }
     });
+    });
   });
+}
+
+setTelemetryErrorSender((payload) => {
+  const savedOrigin = configManager.getCached('cloud.origin', DEFAULT_ORIGIN);
+  const origin = resolveOrigin(savedOrigin);
+  if (origin !== OFFICIAL_ORIGIN) return Promise.resolve();
+  return request('/api/cloud/device/telemetry/error', { method: 'POST', body: payload, timeoutMs: 5000 });
+});
+
+function encodeFormBody(data) {
+  return Object.keys(data).map((key) => {
+    const value = data[key];
+    return encodeURIComponent(key) + '=' + encodeURIComponent(value == null ? '' : String(value));
+  }).join('&');
+}
+
+function serializeScriptBody(data, headers) {
+  if (data == null || data === '') return '';
+  if (typeof data === 'string') return data;
+  if (typeof data === 'object') {
+    const ctKey = Object.keys(headers).find((key) => key.toLowerCase() === 'content-type');
+    const contentType = ctKey ? String(headers[ctKey]).toLowerCase() : '';
+    if (contentType.indexOf('application/json') !== -1) return JSON.stringify(data);
+    if (!ctKey) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    return encodeFormBody(data);
+  }
+  return String(data);
+}
+
+export function requestScriptHttp(options) {
+  const settings = options || {};
+  const responseType = String(settings.responseType || 'text').toLowerCase();
+  const runWithTransport = (transport) => {
+    if (transport !== 'interconnect' || !cloudProxyRequest || responseType === 'file' || responseType === 'arraybuffer') {
+      return fetch.fetch(settings);
+    }
+    const headers = {};
+    if (settings.header && typeof settings.header === 'object') {
+      Object.keys(settings.header).forEach((key) => {
+        if (settings.header[key] !== undefined && settings.header[key] !== null) {
+          headers[key] = String(settings.header[key]);
+        }
+      });
+    }
+    const method = String(settings.method || 'GET').toUpperCase();
+    const body = method === 'GET' || method === 'HEAD' ? '' : serializeScriptBody(settings.data, headers);
+    cloudProxyRequest({
+      url: String(settings.url || ''),
+      method,
+      headers,
+      body
+    }).then((response) => {
+      let data = response.body;
+      if (responseType === 'json' && typeof data === 'string') {
+        try { data = JSON.parse(data); } catch (error) { /* keep raw text on invalid JSON */ }
+      }
+      if (typeof settings.success === 'function') {
+        settings.success({ code: Number(response.status) || 0, data, headers: response.headers || {} });
+      }
+      if (typeof settings.complete === 'function') settings.complete();
+    }).catch((error) => {
+      const message = error && error.message ? String(error.message) : 'proxy_request_failed';
+      if (typeof settings.fail === 'function') settings.fail(message, 300);
+      if (typeof settings.complete === 'function') settings.complete();
+    });
+  };
+  const cached = getCachedTransport();
+  if (cached) {
+    runWithTransport(cached);
+    return;
+  }
+  getTransport().then(runWithTransport).catch(() => fetch.fetch(settings));
 }

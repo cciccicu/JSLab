@@ -24,7 +24,9 @@ test("cloudClients", async () => {
       .replace("import device from '@system.device';", 'const device = globalThis.__cloudDevice;')
       .replace("import configManager from '../core/configManager.js';", 'const configManager = globalThis.__cloudConfig;')
       .replace("import { cleanDetail, createNativeError } from '../core/userError.js';", 'const { cleanDetail, createNativeError } = globalThis.__cloudUserError;')
-      .replace("import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';", 'const IS_COMMUNITY_EDITION = globalThis.__cloudCommunityEdition;');
+      .replace("import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';", 'const IS_COMMUNITY_EDITION = globalThis.__cloudCommunityEdition;')
+      .replace("import { buildTelemetryQuery, flushPendingErrors, setTelemetryErrorSender } from './telemetry.js';",
+        'const buildTelemetryQuery = () => Promise.resolve(""); const flushPendingErrors = () => {}; const setTelemetryErrorSender = () => {};');
     globalThis.__cloudFetch = harness.fetch;
     globalThis.__cloudApp = harness.app;
     globalThis.__cloudDevice = harness.device;

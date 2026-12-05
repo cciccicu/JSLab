@@ -8,6 +8,7 @@ const { createActivationService } = require('./lib/activation-service');
 const { recoverAiReservations, createAiService } = require('./lib/ai-service');
 const { createMarketService } = require('./lib/market-service');
 const { createCloudFiles } = require('./lib/cloud-files');
+const { createTelemetryService } = require('./lib/telemetry-service');
 const { registerBrowserApi } = require('./lib/browser-api');
 const { registerDeviceApi } = require('./lib/device-api');
 const { registerAdminPages } = require('./lib/admin-pages');
@@ -44,7 +45,8 @@ module.exports = {
     const market = createMarketService(state);
     ctx.onClose(market.close);
     const cloudFiles = createCloudFiles(state);
-    const services = { activation, ai, market, cloudFiles };
+    const telemetry = createTelemetryService(state);
+    const services = { activation, ai, market, cloudFiles, telemetry };
 
     registerBrowserApi(state, services);
     registerRpkApi(state);
@@ -64,7 +66,7 @@ module.exports = {
   },
 
   uninstall(ctx, { purgeData }) {
-    if (purgeData) ['rpk_builds','ai_reservations','ai_usage','activation_codes','user_entitlements','market_downloads','market_likes','market_reports','moderation_reviews','audit_log','pairing_codes','devices','market_scripts','scripts']
+    if (purgeData) ['telemetry_errors','telemetry_daily','telemetry_terminals','rpk_builds','ai_reservations','ai_usage','activation_codes','user_entitlements','market_downloads','market_likes','market_reports','moderation_reviews','audit_log','pairing_codes','devices','market_scripts','scripts']
       .forEach((name) => ctx.db.exec(`DROP TABLE IF EXISTS ${ctx.db.table(name)}`));
   }
 };

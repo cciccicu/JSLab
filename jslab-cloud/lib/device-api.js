@@ -4,17 +4,23 @@ const { identity: RUNTIME_CONTRACT } = require('./runtime-contract.json');
 function registerDeviceApi(state, services) {
   const { ctx, devices, pairings, json, hash, log, consume, requireDevice,
     deviceUser, entitlementFor, DEFAULT_PAIRING_PUBLIC_ORIGIN } = state;
-  const { cloudFiles, market, ai } = services;
+  const { cloudFiles, market, ai, telemetry } = services;
+  const track = (req, _res, next) => {
+    if (telemetry) telemetry.recordFromRequest(req);
+    return next();
+  };
 
-  ctx.routes.frontend.get('/api/cloud/device/scripts', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/telemetry/error', (req, res) => telemetry.recordError(req, res));
+
+  ctx.routes.frontend.get('/api/cloud/device/scripts', track, requireDevice,
     (req, res) => cloudFiles.listScripts(req, res, deviceUser(req)));
-  ctx.routes.frontend.get('/api/cloud/device/scripts/:id', requireDevice,
+  ctx.routes.frontend.get('/api/cloud/device/scripts/:id', track, requireDevice,
     (req, res) => cloudFiles.getScript(req, res, deviceUser(req)));
-  ctx.routes.frontend.post('/api/cloud/device/scripts', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/scripts', track, requireDevice,
     (req, res) => cloudFiles.writeScript(req, res, deviceUser(req)));
-  ctx.routes.frontend.put('/api/cloud/device/scripts/:id', requireDevice,
+  ctx.routes.frontend.put('/api/cloud/device/scripts/:id', track, requireDevice,
     (req, res) => cloudFiles.writeScript(req, res, deviceUser(req)));
-  ctx.routes.frontend.delete('/api/cloud/device/scripts/:id', requireDevice,
+  ctx.routes.frontend.delete('/api/cloud/device/scripts/:id', track, requireDevice,
     (req, res) => cloudFiles.deleteScript(req, res, deviceUser(req)));
   const pairingOrigin = (req) => {
     const configured = String(ctx.config.get('pairingPublicOrigin') || '').trim().replace(/\/$/, '');
@@ -25,7 +31,7 @@ function registerDeviceApi(state, services) {
     if (/^jslab-api\.ccicc\.icu(?::\d+)?$/i.test(host)) return DEFAULT_PAIRING_PUBLIC_ORIGIN;
     return protocol + '://' + host;
   };
-  ctx.routes.frontend.post('/api/cloud/device/pairing/start', (req, res) => {
+  ctx.routes.frontend.post('/api/cloud/device/pairing/start', track, (req, res) => {
     if (!consume(`pair-start:${req.ip || req.headers['x-forwarded-for'] || 'unknown'}`, 10, 60_000)) return json(res, 429, { error: 'rate_limited' });
     const code = crypto.randomBytes(4).toString('hex').toUpperCase();
     const deviceName = String(req.body?.name || 'JSLab device').trim().slice(0, 80) || 'JSLab device';
@@ -34,7 +40,7 @@ function registerDeviceApi(state, services) {
     log(null, 'device.pairing.start', 'issued');
     json(res, 200, { code, qrValue, expiresIn: 600, deviceName });
   });
-  ctx.routes.frontend.get('/api/cloud/device/pairing/status', (req, res) => {
+  ctx.routes.frontend.get('/api/cloud/device/pairing/status', track, (req, res) => {
     const code = String(req.query?.code || '').trim().toUpperCase();
     const row = /^[0-9A-F]{8}$/.test(code) ? ctx.db.prepare(`SELECT device_name,user_id,claimed_at,used_at,expires_at FROM ${pairings} WHERE code_hash=?`).get(hash(code)) : null;
     if (!row) return json(res, 404, { error: 'pairing_not_found' });
@@ -42,13 +48,13 @@ function registerDeviceApi(state, services) {
     if (new Date(row.expires_at + 'Z').getTime() <= Date.now()) return json(res, 200, { status: 'expired' });
     json(res, 200, { status: row.claimed_at ? 'claimed' : 'pending', deviceName: row.device_name, expiresAt: row.expires_at });
   });
-  ctx.routes.frontend.post('/api/cloud/device/pairing/cancel', (req, res) => {
+  ctx.routes.frontend.post('/api/cloud/device/pairing/cancel', track, (req, res) => {
     const code = String(req.body?.code || '').trim().toUpperCase();
     if (!/^[0-9A-F]{8}$/.test(code)) return json(res, 400, { error: 'invalid_pairing_code' });
     const result = ctx.db.prepare(`DELETE FROM ${pairings} WHERE code_hash=? AND used_at IS NULL`).run(hash(code));
     json(res, 200, { cancelled: result.changes === 1 });
   });
-  ctx.routes.frontend.post('/api/cloud/device/exchange', (req, res) => {
+  ctx.routes.frontend.post('/api/cloud/device/exchange', track, (req, res) => {
     if (!consume(`exchange:${req.ip || req.headers['x-forwarded-for'] || 'unknown'}`, 20, 60_000)) return json(res, 429, { error: 'rate_limited' });
     const token = crypto.randomBytes(32).toString('base64url');
     const exchange = ctx.db.transaction(() => {
@@ -64,7 +70,7 @@ function registerDeviceApi(state, services) {
     if (!exchange) return json(res, 400, { error: 'invalid_pairing_code' });
     json(res, 200, { token, userId: exchange });
   });
-  ctx.routes.frontend.post('/api/cloud/device/revoke', requireDevice, (req, res) => {
+  ctx.routes.frontend.post('/api/cloud/device/revoke', track, requireDevice, (req, res) => {
     const header = String(req.headers.authorization || '');
     const token = header.replace(/^Bearer\s+/i, '').trim();
     const result = ctx.db.prepare(`UPDATE ${devices} SET revoked_at=datetime('now') WHERE token_hash=? AND revoked_at IS NULL`).run(hash(token));
@@ -72,31 +78,31 @@ function registerDeviceApi(state, services) {
     log(null, 'device.self_revoke', 'current');
     json(res, 200, { revoked: true });
   });
-  ctx.routes.frontend.get('/api/cloud/device/entitlements', requireDevice, (req, res) => {
+  ctx.routes.frontend.get('/api/cloud/device/entitlements', track, requireDevice, (req, res) => {
     const user = deviceUser(req); const entitlement = entitlementFor(user.id);
     json(res, 200, { runtimeContract: RUNTIME_CONTRACT, entitlement: { cloudEnabled: entitlement.cloud_enabled === 1, aiEnabled: entitlement.ai_enabled === 1, aiCreditCents: Number(entitlement.ai_credit_cents) || 0 } });
   });
-  ctx.routes.frontend.post('/api/cloud/device/ai/generate', requireDevice, async (req, res) => {
+  ctx.routes.frontend.post('/api/cloud/device/ai/generate', track, requireDevice, async (req, res) => {
     const user = deviceUser(req); const result = await ai.generateAiSource(user, req.body || {}, req.query?.jslabVersion);
     if (result.error) return json(res, result.status, { error: result.error });
     return json(res, 200, result);
   });
-  ctx.routes.frontend.get('/api/cloud/device/market', (req, res) => {
+  ctx.routes.frontend.get('/api/cloud/device/market', track, (req, res) => {
     if (req.query?.mine === '1') return requireDevice(req, res, () => market.listMarket(req, res, deviceUser(req)));
     return market.listMarket(req, res, deviceUser(req));
   });
-  ctx.routes.frontend.get('/api/cloud/device/market/:id/source', (req, res) => {
+  ctx.routes.frontend.get('/api/cloud/device/market/:id/source', track, (req, res) => {
     if (req.query?.mine === '1') return requireDevice(req, res, () => market.getMarketSource(req, res, deviceUser(req)));
     return market.getMarketSource(req, res, deviceUser(req));
   });
-  ctx.routes.frontend.post('/api/cloud/device/market/:id/download', (req, res) => market.downloadMarket(req, res, deviceUser(req)));
-  ctx.routes.frontend.post('/api/cloud/device/market/:id/like', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/market/:id/download', track, (req, res) => market.downloadMarket(req, res, deviceUser(req)));
+  ctx.routes.frontend.post('/api/cloud/device/market/:id/like', track, requireDevice,
     (req, res) => market.likeMarket(req, res, deviceUser(req)));
-  ctx.routes.frontend.post('/api/cloud/device/market/:id/report', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/market/:id/report', track, requireDevice,
     (req, res) => market.reportMarket(req, res, deviceUser(req)));
-  ctx.routes.frontend.post('/api/cloud/device/market/:id/delete', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/market/:id/delete', track, requireDevice,
     (req, res) => market.deleteMarket(req, res, deviceUser(req)));
-  ctx.routes.frontend.post('/api/cloud/device/market/submit', requireDevice,
+  ctx.routes.frontend.post('/api/cloud/device/market/submit', track, requireDevice,
     (req, res) => market.submitMarket(req, res, deviceUser(req)));
 }
 

@@ -339,7 +339,7 @@ test('valid device AI request reaches provider configuration check', async () =>
 });
 
 test('configured device AI request generates source and settles credit', async () => {
-  for (const [jslabVersion, expectedVersion] of [[undefined, 1], ['2.0.5', 1], ['2.0.6', 2], ['2.0.7', 3], ['2.0.8', 3], ['2.0.10', 3], ['3.0.0', 3], ['invalid', 1]]) {
+  for (const [jslabVersion, expectedVersion] of [[undefined, 1], ['2.0.5', 1], ['2.0.6', 2], ['2.0.7', 3], ['2.0.8', 3], ['2.0.9', 4], ['2.0.10', 4], ['3.0.0', 4], ['invalid', 1]]) {
     const fixture = context();
     const previousFetch = globalThis.fetch;
     try {
@@ -794,6 +794,9 @@ test('market browsing and downloading are public but saving to cloud space requi
   assert.equal(submitted.statusCode, 200);
   const id = String(submitted.body.marketId);
   await reviewMarket(fixture, id, 'published');
+  const webMarket = await invoke(fixture.frontend.registry.get('GET /workspace/market'), { query: {}, params: {}, headers: {} });
+  assert.match(webMarket.body, /切勿下载或安装来源不明的快应用/);
+  assert.match(webMarket.body, /仅运行来源可信、内容可确认的脚本/);
   const listed = await invoke(fixture.frontend.registry.get('GET /api/cloud/market'), { query: {}, params: {}, headers: {} });
   assert.equal(listed.statusCode, 200);
   assert.equal(listed.body.scripts[0].id, submitted.body.marketId);
@@ -1479,7 +1482,7 @@ test('AI prompt publishes one contract and describes UI performance guidance', (
 
 test('single runner injects all five public objects', () => {
   const source=fs.readFileSync(path.join(__dirname,'../../vela-quickapp/src/pages/workspace/run/run.ux'),'utf8');
-  assert.match(source,/new Function\('console','ui','dialog','script','system'/);
+  assert.match(source,/(?:new Function\('console','ui','dialog','script','system'|function\s*\(console,ui,dialog,script,system\))/);
 });
 
 test('workspace no longer presents version history or conflict workflow', async () => {

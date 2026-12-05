@@ -96,6 +96,54 @@ function ensurePersistentState(ctx) {
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, reserved_cents INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'reserved', created_at TEXT NOT NULL DEFAULT (datetime('now')), settled_at TEXT
       );
+      CREATE TABLE IF NOT EXISTS ${t('telemetry_terminals')} (
+        tid TEXT PRIMARY KEY,
+        first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+        last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+        request_count INTEGER NOT NULL DEFAULT 1,
+        jslab_version TEXT NOT NULL DEFAULT '',
+        jslab_version_code INTEGER NOT NULL DEFAULT 0,
+        brand TEXT NOT NULL DEFAULT '',
+        model TEXT NOT NULL DEFAULT '',
+        product TEXT NOT NULL DEFAULT '',
+        device_type TEXT NOT NULL DEFAULT '',
+        os_type TEXT NOT NULL DEFAULT '',
+        os_version TEXT NOT NULL DEFAULT '',
+        api_level TEXT NOT NULL DEFAULT '',
+        screen TEXT NOT NULL DEFAULT '',
+        lang TEXT NOT NULL DEFAULT '',
+        edition TEXT NOT NULL DEFAULT '',
+        target TEXT NOT NULL DEFAULT '',
+        transport TEXT NOT NULL DEFAULT '',
+        paired INTEGER NOT NULL DEFAULT 0,
+        highlight_enabled INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE TABLE IF NOT EXISTS ${t('telemetry_daily')} (
+        day TEXT NOT NULL,
+        tid TEXT NOT NULL,
+        request_count INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (day, tid)
+      );
+      CREATE TABLE IF NOT EXISTS ${t('telemetry_errors')} (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fingerprint TEXT NOT NULL,
+        jslab_version TEXT NOT NULL DEFAULT '',
+        model TEXT NOT NULL DEFAULT '',
+        os_version TEXT NOT NULL DEFAULT '',
+        edition TEXT NOT NULL DEFAULT '',
+        target TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT '',
+        page TEXT NOT NULL DEFAULT '',
+        action TEXT NOT NULL DEFAULT '',
+        name TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL DEFAULT '',
+        stack TEXT NOT NULL DEFAULT '',
+        hit_count INTEGER NOT NULL DEFAULT 1,
+        last_tid TEXT NOT NULL DEFAULT '',
+        first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+        last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (fingerprint, jslab_version, model)
+      );
     `);
     const reportColumns = ctx.db.prepare(`PRAGMA table_info(${t('market_reports')})`).all();
     for (const [name, definition] of Object.entries({ status: "TEXT NOT NULL DEFAULT 'pending'", resolved_by: 'INTEGER', resolved_at: 'TEXT' })) {

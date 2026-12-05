@@ -127,9 +127,21 @@ function writeValue(key, value) {
   return writeQueue;
 }
 
+function readCachedValue(key, defaultValue) {
+  if (!cachedConfig) return cloneValue(defaultValue);
+  const value = getPathValue(cachedConfig, key);
+  return cloneValue(value === undefined ? defaultValue : value);
+}
+
+function isLoaded() {
+  return cachedConfig !== null;
+}
+
 export default {
   init: initialize,
   reload,
   get: readValue,
+  getCached: readCachedValue,
+  isLoaded,
   set: writeValue
 };
