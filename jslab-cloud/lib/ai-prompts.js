@@ -2,10 +2,20 @@
 
 const contract = require('./runtime-contract.json');
 const MAX_SOURCE_BYTES = contract.sourceBytes;
-const legacySections = require('./ai-prompt-v1.json');
-const emojiCatalog = require('./ai-prompt-emoji.json');
 const { resolveClientCompatibility } = require('./client-compatibility');
-const LATEST_PROMPT_VERSION = 3;
+const LATEST_PROMPT_VERSION = 4;
+
+// Each prompt version is stored as a completely independent, self-contained snapshot
+// so newer API capabilities never conflict with legacy constraints.
+const sectionsByVersion = {
+  1: require('./ai-prompt-v1.json'),
+  2: require('./ai-prompt-v2.json'),
+  3: require('./ai-prompt-v3.json'),
+  4: require('./ai-prompt-v4.json')
+};
+const promptsByVersion = Object.fromEntries(
+  Object.entries(sectionsByVersion).map(([version, sections]) => [version, sections.join('\n\n')])
+);
 
 // Versionless clients predate the bundled icon font. Never infer their version
 // from deployment time, request text, or the shared runtime contract identity.
@@ -13,33 +23,9 @@ function resolveAiPromptVersion(jslabVersion) {
   return resolveClientCompatibility(jslabVersion).aiPromptVersion;
 }
 
-const iconSection = (fontDescription) => [
-  '内置字体与 Emoji 图标',
-  fontDescription,
-  '只允许从下面的清单复制单个 Emoji 作为图标。使用清单中的原始字符，不附加 U+FE0E / U+FE0F 变体选择符，不拼接肤色、旗帜、家庭或 ZWJ 组合；不要使用清单以外的 Emoji、私用区图标、Nerd Font 或字体图标库。清单没有合适的图标时直接用中文或英文文字，不猜测设备能否显示。',
-  ...Object.entries(emojiCatalog.groups).map(([name, icons]) => name + '：' + icons),
-  '图标必须配合可读文字表达含义；不要依赖彩色圆点的颜色区分状态。此清单适用于脚本 UI 和日志，原生系统对话框的字体由固件决定，请用普通文字描述按钮和状态。'
-].join('\n');
-const mediaSection = [
-  '图片与内存画布（JSLab 2.0.7 起）',
-  'ui.version 仍为 2。这两个组件是兼容扩展，使用普通 row/column/stack 布局与 id、width、height、x/y、flex、background、radius。',
-  'ui.image(source,options?)：source 支持本地/网络 URI、data:image/png;base64,... 或 data:image/jpeg;base64,...；裸 Base64 必须设置 format:png/jpg/jpeg。首次加载异步，加载完成自动刷新。width 默认父宽，height 默认与显示宽度相同；图标务必显式设置宽高。fit 支持 contain（默认）、cover、none、scale-down。',
-  'ui.canvas(options)：创建内存画布组件，可直接放进 UI 布局。pixelWidth/pixelHeight 同时必填，为正整数像素且创建后只读；绘图边界使用 canvas.pixelWidth/pixelHeight。width/height 独立控制布局：width 支持数值或百分比，省略时填满父容器可用宽度；height 省略时按像素宽高比计算。修改布局属性后 ui.refresh 即可，不改变像素，也无需再次 submit。旧脚本同时省略两个 pixel 参数时，沿用数字 width/height 同时定义像素与显示尺寸、width 默认 ui.getWidth() 的行为。实例在 ui.render 的 factory 外创建一次，不能在 factory 内创建或绘制。fit 与图片相同；background/radius 只作用于显示，不修改像素。',
-  'Canvas 实例公开 id/width/height/background/radius/x/y/flex/fit，直接修改后 ui.refresh；id 必须全页唯一，x/y 仍只在 stack 中生效。pixelWidth/pixelHeight 始终只读，旧式画布的 width/height 也保持只读。必须复用原实例，不能用 {...canvas}、Object.assign({},canvas) 或 JSON 复制成新节点，否则渲染会报实例无效。',
-  '手环 Canvas 建议 pixelWidth:160,pixelHeight:96,width:"100%" 起步，低分辨率绘图并等比例铺满父容器，按需提交，避免高频全画布重绘。这是性能建议，不是尺寸限制。submit 虽然返回 Promise，提交过程仍可能阻塞界面，不能当成后台绘图线程。',
-  'Canvas 方法：clear(color?) 清屏，省略颜色为透明；setPixel(x,y,color) 替换像素；getPixel(x,y) 返回 RGBA 数组，各通道 0..255；line(x1,y1,x2,y2,{color?,lineWidth?})；rect(x,y,width,height,{color?,fill?,lineWidth?})；circle(x,y,radius,{color?,fill?,lineWidth?})，圆的 x/y 为圆心。颜色沿用 UI 的 #RGB/#RRGGBB/rgb/rgba，绘图默认白色，fill 默认 true，lineWidth 默认 1，描边在形状边界内。绘图坐标按像素取整，越界绘制裁剪，越界读取报错。',
-  'setPixel 的 color 保留颜色字符串，也接受 [r,g,b,a] 数组；数组必须恰好四项，每项都是 0..255 的整数，包括 alpha。getPixel 返回独立数组，可直接写 canvas.setPixel(1,0,canvas.getPixel(0,0))；写入后修改输入数组或读取结果不会自动改变画布。仅 setPixel 接受数组，clear/line/rect/circle 继续用颜色字符串；rgba() 字符串的 alpha 仍为 0..1。组件外观颜色无效时使用默认值，Canvas 绘图颜色、RGBA 数组长度或通道值无效时抛错并保留原像素。',
-  '绘图方法同步修改像素，不自动显示。await canvas.submit() 提交调用时的画面，成功后调用 ui.refresh() 显示。普通 signal/render 刷新也只显示最近成功提交的画面，未提交的绘图不会显示。重复提交未改变的画面会复用已提交结果；后完成的旧提交不能覆盖较新的成功提交。submit 返回 Promise<void>，失败保留上一幅已提交画面。',
-  '初始化异步提交使用 async function main(){...await canvas.submit();ui.refresh();} 并 return main()；事件回调返回 Promise，让运行器显示错误。没有 createCanvas/getContext/flush/Canvas.refresh API，也没有浏览器 DOM、字体绘制、变换或 drawImage API。图片与画布的临时资源由 JSLab 自动管理，脚本无需创建或清理缓存文件。',
-  '未知组件或缺少 ui 方法时优先提示 JSLab 客户端可能过老，建议升级或重新导出独立应用；最新版本再检查名称。不要为兼容旧端改写已有组件行为。'
-].join('\n');
-// Keep the 2.0.6 snapshot unchanged. The 2.0.7 description focuses on glyph
-// capabilities shared by both its original font and the OFL-only rebuild.
-const version2Sections = [...legacySections.slice(0, -1), iconSection('新版内置字体使用 Ubuntu Mono 英文及半角符号、Sarasa Mono SC 中文、Noto Emoji 单色图标。支持输入法字库全部汉字；英文字母与半角符号占半格，中文标点和下列图标占一整格。图标随文字颜色显示，不是彩色 Emoji。'), legacySections[legacySections.length - 1]];
-const version3Sections = [...legacySections.slice(0, -1), iconSection('内置字体是适配小屏幕的等宽子集字体，包含英文、中文、标点与单色 Emoji 图标。支持输入法字库全部汉字；英文字母与半角符号占半格，中文标点和下列图标占一整格。图标随文字颜色显示，不是彩色 Emoji。'), mediaSection, legacySections[legacySections.length - 1]];
-const sectionsByVersion = { 1: legacySections, 2: version2Sections, 3: version3Sections };
-const promptsByVersion = Object.fromEntries(Object.entries(sectionsByVersion).map(([version, sections]) => [version, sections.join('\n\n')]));
-function promptVersion(version) { return version === 1 || version === 2 ? version : LATEST_PROMPT_VERSION; }
+function promptVersion(version) {
+  return version === 1 || version === 2 || version === 3 ? version : LATEST_PROMPT_VERSION;
+}
 
 function buildAiSystemPrompt(version = LATEST_PROMPT_VERSION) {
   // Only an internally selected snapshot can change the system message.

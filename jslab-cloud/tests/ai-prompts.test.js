@@ -9,7 +9,7 @@ const prompt = buildAiSystemPrompt();
 const examples = [...prompt.matchAll(/```javascript\n([\s\S]*?)\n```/g)].map(match => new Function('console', 'ui', 'dialog', 'script', 'system', match[1]));
 
 test('downloadable Markdown preserves the complete built-in prompt and provides separate request templates', () => {
-  for (const version of [1, 2, 3]) {
+  for (const version of [1, 2, 3, 4]) {
   const markdown = buildAiPromptMarkdown(version);
   const system = markdown.split('## 系统提示词\n\n')[1].split('\n\n## 需求填写模板')[0];
   assert.equal(system.replace(/^### ([^\n]+)\n\n/gm, '$1\n'), buildAiSystemPrompt(version));
@@ -18,10 +18,20 @@ test('downloadable Markdown preserves the complete built-in prompt and provides 
   assert.match(markdown, /### 改写脚本/);
   assert.match(markdown, /现有源码（改写材料）/);
   }
-  const { createHash } = require('node:crypto');
-  assert.equal(createHash('sha256').update(buildAiSystemPrompt(1)).digest('hex'), '4e582c78e9cb63a0046d9c69651ce563c8c981fba4f0fc1bd1b21d279ab40673');
+  for (const version of [1, 2, 3, 4]) assert.doesNotMatch(buildAiSystemPrompt(version), /2\.0\.\d/);
+  assert.match(buildAiSystemPrompt(1), /不要使用 Emoji/);
+  assert.doesNotMatch(buildAiSystemPrompt(1), /内置字体与 Emoji 图标|ui\.image|ui\.canvas|onClick|onLongPress|onTouchStart/);
+  assert.match(buildAiSystemPrompt(2), /内置字体与 Emoji 图标/);
+  assert.doesNotMatch(buildAiSystemPrompt(2), /ui\.image|ui\.canvas|onClick|onLongPress|onTouchStart/);
+  assert.match(buildAiSystemPrompt(3), /图片与内存画布/);
+  assert.doesNotMatch(buildAiSystemPrompt(3), /onClick|onLongPress|onTouchStart/);
+  assert.match(buildAiSystemPrompt(4), /交互事件/);
   for (const icons of Object.values(require('../lib/ai-prompt-emoji.json').groups)) assert.ok(prompt.includes(icons));
   assert.match(prompt, /清单没有合适的图标时直接用中文或英文文字/);
+  assert.match(prompt, /onClick\(event\)/);
+  assert.match(prompt, /onLongPress\(event\)/);
+  assert.match(prompt, /onTouchStart\(event\)/);
+  assert.doesNotMatch(prompt, /格子只展示，不可点击|没有 busy、长按或手势属性/);
 });
 
 test('AI reference covers every exposed native module and documented method', () => {

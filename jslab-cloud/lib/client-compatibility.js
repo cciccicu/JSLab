@@ -2,6 +2,7 @@
 
 // Gates describe capabilities of released JSLab clients, not the cloud version.
 const releases = [
+  { minimum: [2, 0, 9], aiPromptVersion: 4, backgroundMarketReview: true },
   { minimum: [2, 0, 8], aiPromptVersion: 3, backgroundMarketReview: true },
   { minimum: [2, 0, 7], aiPromptVersion: 3, backgroundMarketReview: false },
   { minimum: [2, 0, 6], aiPromptVersion: 2, backgroundMarketReview: false }
