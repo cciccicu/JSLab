@@ -1,5 +1,6 @@
 const { DOWNLOAD_SLOTS, normalizeAstroboxResourceUrl } = require('./release-downloads');
 const { renderPromptDownload } = require('./browser-prompt-download');
+const { renderSafetyNotice } = require('./browser-view');
 
 const sizeLabel = bytes => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 const versionLabel = item => item.versionName ? `v${item.versionName}` : '版本未标注';
@@ -43,6 +44,7 @@ function registerDownloadPage(ctx, options, view) {
           <div><p class="jslab-public-kicker">JSLAB / DOWNLOADS</p><h1>下载 JSLab</h1><p>选择设备与版本，即可开始。</p></div>
           <a class="jslab-public-back" href="/jslab-cloud/">返回首页 <span aria-hidden="true">↗</span></a>
         </header>
+        ${renderSafetyNotice()}
         <div class="jslab-download-devices" aria-label="选择手环或手表安装包">
           <section class="jslab-download-device" aria-labelledby="jslab-device-pro">
             <header><span class="jslab-download-device-mark" aria-hidden="true">PRO</span><div><h2 id="jslab-device-pro">小米手环 Pro</h2><p>Pro 系列</p></div></header>

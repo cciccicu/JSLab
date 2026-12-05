@@ -1,3 +1,8 @@
+.jslab-cloud-page .jslab-safety-notice { display: flex; gap: var(--app-space-4); justify-content: space-between; align-items: flex-start; padding: var(--app-space-4); margin-bottom: var(--app-space-6); border: 1px solid var(--app-danger); border-radius: var(--app-radius-xl); background: var(--app-danger-soft); color: var(--app-text); }
+.jslab-cloud-page .jslab-safety-notice[hidden] { display: none; }
+.jslab-cloud-page .jslab-safety-notice strong { color: var(--app-danger); }
+.jslab-cloud-page .jslab-safety-notice p { margin: var(--app-space-1) 0 0; color: var(--app-text); }
+.jslab-cloud-page .jslab-safety-close { flex-shrink: 0; min-height: 40px; padding: var(--app-space-2) var(--app-space-3); border: 1px solid var(--app-danger); border-radius: var(--app-radius-md); background: transparent; color: var(--app-danger); cursor: pointer; }
 .jslab-cloud-page {
   --jslab-cloud-gap: var(--ui-content-gap, var(--app-space-6));
   min-width: 0;

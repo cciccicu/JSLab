@@ -4,6 +4,7 @@
   if (!form) return;
   var errors=window.JSLabErrors, cachedIcon=null, iconError=null;
   var signing=null, signingUrl=null, rpkUrl=null, rpkFilename='', busy=false, lastBody='', requestId='';
+  var scriptId='', scriptName='', loadedSource='';
   var status=form.querySelector('[data-rpk-status]');
   var signingStatus=form.querySelector('[data-rpk-signing-status]');
   var signingDownload=form.querySelector('[data-rpk-signing-download]');
@@ -37,7 +38,7 @@
   }
   function setBusy(value) {
     busy=value; form.setAttribute('aria-busy',String(value));
-    form.querySelectorAll('input,select,button').forEach(function(input){input.disabled=value;});
+    form.querySelectorAll('input,select,textarea,button').forEach(function(input){input.disabled=value;});
     download.disabled=value || !rpkUrl;
   }
   function makeRequestId() {
@@ -69,12 +70,16 @@
   document.addEventListener('click',function(event){
     var button=event.target.closest('[data-cloud-rpk]');
     if (!button || busy) return;
-    var source=document.querySelector('[data-cloud-script="'+button.dataset.cloudRpk+'"]');
-    if (!source || !window.bootstrap) return;
+    if (!window.bootstrap) return;
+    var id=button.dataset.cloudRpk;
+    var source=id ? document.querySelector('[data-cloud-script="'+id+'"]') : null;
+    if (id && !source) return;
     form.reset(); clearSigning(); invalidateBuild(); cachedIcon=null; iconError=null; lastBody=''; requestId='';
-    form.dataset.scriptId=button.dataset.cloudRpk;
-    form.elements.name.value=(source.dataset.name || '').replace(/\.js$/i,'').slice(0,30);
-    form.querySelector('[data-rpk-source-name]').textContent=source.dataset.name;
+    scriptId=id || '';
+    scriptName=source ? source.dataset.name : '';
+    form.elements.source.value=source ? source.dataset.source : '';
+    loadedSource=form.elements.source.value;
+    form.elements.name.value=scriptName.replace(/\.js$/i,'').slice(0,30);
     status.textContent=''; status.className='mt-3';
     window.bootstrap.Modal.getOrCreateInstance(document.getElementById('cloud-rpk-modal')).show();
   });
@@ -122,12 +127,19 @@
       var icon=form.elements.icon.files[0];
       if (icon && (!cachedIcon || cachedIcon.file!==icon)) throw iconError || errors.frontend('图标尚未成功读取，请重新选择图标，或清空后使用默认图标。');
       var body={name:form.elements.name.value,packageName:form.elements.packageName.value,versionName:form.elements.versionName.value,versionCode:form.elements.versionCode.value,author:form.elements.author.value,target:form.elements.target.value,iconBase64:icon ? cachedIcon.base64 : '',options:{disableConsole:form.elements.disableConsole.checked,hideTopBar:form.elements.hideTopBar.checked},signing:signing};
+      if (form.elements.useSystemFont.checked) body.options.useSystemFont=true;
+      var savedSource=scriptId && form.elements.source.value===loadedSource;
+      var endpoint=savedSource ? '/jslab-cloud/api/cloud/scripts/'+scriptId+'/rpk' : '/jslab-cloud/api/cloud/rpk/build';
+      if (!savedSource) {
+        body.source=form.elements.source.value;
+        if (scriptName) body.scriptName=scriptName;
+      }
       var serialized=JSON.stringify(Object.assign({},body,{signing:signing ? {certificate:signing.certificate} : null}));
       if (serialized!==lastBody) { requestId=makeRequestId(); lastBody=serialized; }
       body.requestId=requestId;
       // Progress follows completed work, rather than a timer or simulated delay.
       stage(2,'资源已准备，服务器正在打包并签名…');
-      var result=await post('/jslab-cloud/api/cloud/scripts/'+form.dataset.scriptId+'/rpk',body);
+      var result=await post(endpoint,body);
       if (typeof result.rpkBase64!=='string' || typeof result.filename!=='string') throw errors.api('打包响应中缺少 RPK 文件数据。');
       stage(3,'打包及签名已完成，正在准备下载…');
       rpkUrl=URL.createObjectURL(blob(result.rpkBase64,'application/octet-stream')); rpkFilename=result.filename;

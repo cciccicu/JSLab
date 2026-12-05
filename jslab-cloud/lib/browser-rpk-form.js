@@ -3,8 +3,11 @@ function rpkForm(req,user,view) {
   const field=(name,label,value='',extra='')=>`<div class="col-md-6"><label class="form-label" for="rpk-${name}">${label}</label><input class="form-control" id="rpk-${name}" name="${name}" value="${escAttr(value)}" ${extra}></div>`;
   return `<form data-cloud-rpk-form>
     <input type="hidden" name="_csrf" value="${csrf(req)}">
-    <p>脚本：<strong data-rpk-source-name></strong></p>
     <p class="text-body-secondary">生成独立 Vela 快应用，每次成功打包扣除 ¥0.10 JSLab 额度。</p>
+    <div class="mb-3">
+      <label class="form-label" for="rpk-source">脚本源码</label>
+      <textarea id="rpk-source" class="form-control font-monospace" name="source" rows="8" spellcheck="false" required></textarea>
+    </div>
     <div class="row g-3">
       <div class="col-md-6"><label class="form-label" for="rpk-target">目标设备</label><select class="form-select" id="rpk-target" name="target"><option value="bandpro">小米手环 Pro（336×480）</option><option value="redmi-watch5">REDMI Watch 5（432×514）</option></select></div>
       ${field('name','应用名称','','maxlength="30" required')}
@@ -17,6 +20,8 @@ function rpkForm(req,user,view) {
     <fieldset class="mt-3"><legend class="h6">打包选项</legend>
       <div class="form-check"><input class="form-check-input" id="rpk-console" name="disableConsole" type="checkbox"><label class="form-check-label" for="rpk-console">禁用 console 日志输出</label></div>
       <div class="form-check"><input class="form-check-input" id="rpk-header" name="hideTopBar" type="checkbox"><label class="form-check-label" for="rpk-header">隐藏顶栏</label></div>
+      <div class="form-check"><input class="form-check-input" id="rpk-system-font" name="useSystemFont" type="checkbox" aria-describedby="rpk-system-font-note"><label class="form-check-label" for="rpk-system-font">使用系统字体（减小体积）</label></div>
+      <div class="form-text" id="rpk-system-font-note">节省约 1.28 MiB。Emoji 的显示取决于设备字体。</div>
       <div class="form-text">禁用日志仍会显示运行错误。保留顶栏时，右上角信息按钮可查看应用信息及 JSLab 介绍。</div>
     </fieldset>
     <fieldset class="mt-3"><legend class="h6">签名信息（可选）</legend>

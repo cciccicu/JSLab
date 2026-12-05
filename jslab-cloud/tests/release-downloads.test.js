@@ -166,6 +166,7 @@ test('the independent download page is public and remains visible when the banne
   assert.equal(response.code, 200);
   for (const slot of DOWNLOAD_SLOTS) assert.ok(response.body.includes(`href="/jslab-cloud/downloads/${slot.id}"`));
   assert.match(response.body, /无需登录/);
+  assert.match(response.body, /切勿下载或安装来源不明的快应用/);
   assert.match(response.body, /完整版/);
   assert.match(response.body, /社区版/);
   assert.match(response.body, /小米手环 Pro/);

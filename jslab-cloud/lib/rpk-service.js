@@ -3,7 +3,7 @@ const {createRpkBuilder,validateOptions,validateSigning,generateSigning,importSi
 const defaultSigning=require('./rpk-default-signing');
 const PRICE_CENTS=10;
 function registerRpkApi(state, dependencies={}) {
-  const {ctx,scripts,entitlements,json,currentUser,entitlementFor,consume}=state;
+  const {ctx,scripts,entitlements,json,currentUser,entitlementFor,consume,validSource,validJavaScript}=state;
   const builds=ctx.db.table('rpk_builds');
   const build=dependencies.build || createRpkBuilder(ctx.rootDir);
   const generate=dependencies.generateSigning || generateSigning;
@@ -29,17 +29,26 @@ function registerRpkApi(state, dependencies={}) {
     try { return json(res,200,{signing:req.body?.archiveBase64!==undefined ? await importSigningZip(req.body.archiveBase64) : await generate(req.body?.author)}); }
     catch(error){return failure(res,error);} finally {active--;}
   });
-  ctx.routes.frontend.post('/api/cloud/scripts/:id/rpk',...guards,async(req,res)=>{
+  async function buildRpk(req,res,fromSource) {
     const user=access(req,res); if (!user) return;
     res.setHeader('Cache-Control','no-store');
     let options,signing,requestHash,row;
     const requestId=req.body?.requestId;
     if (typeof requestId!=='string' || !/^[a-zA-Z0-9-]{16,80}$/.test(requestId)) return json(res,400,{error:'invalid_rpk_request',message:'缺少有效的打包请求标识。'});
-    if (!/^[1-9]\d*$/.test(String(req.params.id)) || !Number.isSafeInteger(Number(req.params.id))) return json(res,404,{error:'not_found'});
-    row=ctx.db.prepare(`SELECT id,name,source FROM ${scripts} WHERE id=? AND user_id=?`).get(Number(req.params.id),user.id);
-    if (!row) return json(res,404,{error:'not_found'});
+    if (!fromSource) {
+      if (!/^[1-9]\d*$/.test(String(req.params.id)) || !Number.isSafeInteger(Number(req.params.id))) return json(res,404,{error:'not_found'});
+      row=ctx.db.prepare(`SELECT id,name,source FROM ${scripts} WHERE id=? AND user_id=?`).get(Number(req.params.id),user.id);
+      if (!row) return json(res,404,{error:'not_found'});
+    }
     try {
-      options=validateOptions(req.body); signing=validateSigning(req.body.signing==null ? {} : req.body.signing) || validateSigning(defaultSigning);
+      options=validateOptions(req.body);
+      if (fromSource) {
+        const {scriptName=options.packageName+'.js',source}=req.body;
+        if (!validSource(scriptName,source,true) || !source.trim()) return json(res,400,{error:'invalid_rpk_request',message:'请输入有效的脚本源码。'});
+        if (!validJavaScript(source)) return json(res,400,{error:'invalid_javascript',message:'代码存在 JavaScript 语法错误。'});
+        row={id:null,name:scriptName,source};
+      }
+      signing=validateSigning(req.body.signing==null ? {} : req.body.signing) || validateSigning(defaultSigning);
       requestHash=digest(JSON.stringify({scriptId:row.id,scriptName:row.name,source:row.source,options,certificate:signing?.certificate || ''}));
     } catch(error){return failure(res,error);}
     const key=user.id+':'+requestId;
@@ -76,6 +85,8 @@ function registerRpkApi(state, dependencies={}) {
     pending.set(key,{hash:requestHash,promise});
     try { const result=await promise; return json(res,result.status,result.body); }
     finally {pending.delete(key); active--;}
-  });
+  }
+  ctx.routes.frontend.post('/api/cloud/scripts/:id/rpk',...guards,(req,res)=>buildRpk(req,res,false));
+  ctx.routes.frontend.post('/api/cloud/rpk/build',...guards,(req,res)=>buildRpk(req,res,true));
 }
 module.exports={registerRpkApi,PRICE_CENTS};

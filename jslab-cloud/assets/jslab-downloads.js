@@ -1,6 +1,11 @@
 (function () {
   'use strict';
   var errors = window.JSLabErrors;
+  document.querySelectorAll('[data-jslab-safety-notice]').forEach(function (notice) {
+    notice.querySelector('[data-jslab-safety-close]').addEventListener('click', function () {
+      notice.hidden = true;
+    });
+  });
   var banner = document.querySelector('[data-jslab-download-banner]');
   var dismissalKey = 'jslab-cloud:downloads-banner:dismissed';
   if (banner) {

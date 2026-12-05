@@ -18,15 +18,15 @@ function fixture(reply) {
     });
     return nodes.get(key);
   }
-  const form = node('form'); form.dataset = { scriptId: '1' }; form.elements = {};
-  for (const name of ['_csrf','name','packageName','versionName','versionCode','author','target','icon','signingZipFile','disableConsole','hideTopBar']) {
+  const form = node('form'); form.elements = {};
+  for (const name of ['_csrf','name','packageName','versionName','versionCode','author','target','icon','signingZipFile','disableConsole','hideTopBar','source','useSystemFont']) {
     form.elements[name] = Object.assign(node(name), { value: 'test', files: [], checked: false });
   }
   form.querySelectorAll = () => Object.values(form.elements);
   form.reset = () => Object.values(form.elements).forEach(field => { field.files = []; });
   const window = { addEventListener() {}, crypto: require('node:crypto').webcrypto, bootstrap: { Modal: { getOrCreateInstance: () => ({ show() {} }) } } };
   const document = {
-    querySelector: selector => selector === '[data-cloud-rpk-form]' ? form : { dataset: { name: 'other.js' } },
+    querySelector: selector => selector === '[data-cloud-rpk-form]' ? form : { dataset: { name: 'other.js', source: 'console.log(1);' } },
     getElementById: () => ({}), querySelectorAll: () => [],
     addEventListener(name, fn) { documentEvents[name] = fn; }
   };
@@ -41,13 +41,18 @@ function fixture(reply) {
         : { rpkBase64: 'AQID', filename: 'test.rpk', chargedCents: 10, remainingCreditCents: 490 } };
     }
   });
+  function open(id) {
+    documentEvents.click({ target: { closest: () => ({ dataset: { cloudRpk: id } }) } });
+  }
+  open('1');
   return {
     form, requests, errors: window.JSLabErrors,
     status: () => node('form [data-rpk-status]').textContent,
     signingStatus: () => node('form [data-rpk-signing-status]').textContent,
     select(name, file) { form.elements[name].files = file ? [file] : []; return form.elements[name].handlers.change(); },
     submit: () => form.handlers.submit({ preventDefault() {} }),
-    openOther() { documentEvents.click({ target: { closest: () => ({ dataset: { cloudRpk: '2' } }) } }); }
+    openOther() { open('2'); },
+    openBlank() { open(''); }
   };
 }
 function file(name, value = 1) {
@@ -65,6 +70,25 @@ test('RPK icon is read on selection and retries use cached bytes after access ex
   assert.equal(f.requests[1].body.iconBase64, 'AQ==');
   assert.equal(f.requests[0].body.requestId, f.requests[1].body.requestId);
   assert.match(f.status(), /打包成功/);
+});
+
+test('RPK form accepts pasted source and sends edited cloud source without saving it', async () => {
+  const f = fixture();
+  assert.equal(f.form.elements.source.value, 'console.log(1);');
+  f.form.elements.source.value = 'console.log(2);';
+  f.form.elements.useSystemFont.checked = true;
+  await f.submit();
+  assert.match(f.requests[0].url, /\/rpk\/build$/);
+  assert.equal(f.requests[0].body.scriptName, 'other.js');
+  assert.equal(f.requests[0].body.source, 'console.log(2);');
+  assert.equal(f.requests[0].body.options.useSystemFont, true);
+  f.openBlank();
+  assert.equal(f.form.elements.source.value, '');
+  f.form.elements.source.value = 'return 3;';
+  await f.submit();
+  assert.match(f.requests[1].url, /\/rpk\/build$/);
+  assert.equal(f.requests[1].body.source, 'return 3;');
+  assert.equal(f.requests[1].body.scriptName, undefined);
 });
 
 test('RPK icon reading blocks submission and replacing or clearing it cannot reuse old bytes', async () => {

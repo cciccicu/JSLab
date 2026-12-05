@@ -28,7 +28,7 @@ function validateOptions(body={}) {
   const author=text(body.author,80,'作者');
   const options=body.options || {};
   if (typeof options!=='object' || Array.isArray(options)) throw invalid('打包选项无效');
-  for (const key of Object.keys(options)) if (!['disableConsole','hideTopBar'].includes(key) || typeof options[key]!=='boolean') throw invalid('打包选项无效');
+  for (const key of Object.keys(options)) if (!['disableConsole','hideTopBar','useSystemFont'].includes(key) || typeof options[key]!=='boolean') throw invalid('打包选项无效');
   let icon=null;
   if (body.iconBase64) {
     if (typeof body.iconBase64!=='string' || body.iconBase64.length>44000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.iconBase64)) throw invalid('图标需要为不超过 32 KiB 的 PNG');
@@ -38,7 +38,7 @@ function validateOptions(body={}) {
     catch (_) { throw invalid('PNG 图标数据损坏，请重新导出图标'); }
   }
   // Keep legacy Band Pro request hashes byte-for-byte stable, including retries.
-  return {name,packageName,versionName,versionCode,author,icon,options:{disableConsole:options.disableConsole===true,hideTopBar:options.hideTopBar===true},...(target==='bandpro' ? {} : {target})};
+  return {name,packageName,versionName,versionCode,author,icon,options:{disableConsole:options.disableConsole===true,hideTopBar:options.hideTopBar===true},...(target==='bandpro' ? {} : {target}),...(options.useSystemFont===true ? {useSystemFont:true} : {})};
 }
 function validateSigning(body={}) {
   if (!body || typeof body!=='object' || Array.isArray(body)) throw invalid('签名信息需要 PEM 私钥和证书');
@@ -94,25 +94,27 @@ async function importSigningZip(base64) {
 }
 function createRpkBuilder(root=path.resolve(__dirname,'..')) {
   const templates=new Map();
-  async function load(target) {
-    if (!templates.has(target)) templates.set(target,(async()=>{
+  async function load(target,useSystemFont) {
+    const suffix=useSystemFont ? '-system-font' : '';
+    const key=target+suffix;
+    if (!templates.has(key)) templates.set(key,(async()=>{
       // These are immutable engine assets, never user-provided paths or content.
       const asset=target==='bandpro' ? path.join(root,'rpk-template') : path.join(root,'rpk-template/redmi-watch5');
-      const buffer=fs.readFileSync(path.join(asset,'template.zip'));
-      const meta=JSON.parse(fs.readFileSync(path.join(asset,'metadata.json'),'utf8'));
-      if (digest(buffer)!==meta.sha256 || meta.format!==1 || (meta.device && meta.device!==target)) throw new Error('Invalid RPK engine template');
+      const buffer=fs.readFileSync(path.join(asset,'template'+suffix+'.zip'));
+      const meta=JSON.parse(fs.readFileSync(path.join(asset,'metadata'+suffix+'.json'),'utf8'));
+      if (digest(buffer)!==meta.sha256 || meta.format!==1 || (meta.device && meta.device!==target) || (useSystemFont && meta.font!=='system')) throw new Error('Invalid RPK engine template');
       const zip=await JSZip.loadAsync(buffer);
       const manifest=JSON.parse(await zip.file('manifest.json').async('string'));
       if (manifest.config.designWidth!==(target==='bandpro' ? 336 : 432)) throw new Error('RPK template device mismatch');
       return Promise.all(Object.values(zip.files).filter(file=>!file.dir).map(async file=>({path:file.name,content:await file.async('nodebuffer')})));
-    })().catch(error=>{templates.delete(target); throw error;}));
-    return templates.get(target);
+    })().catch(error=>{templates.delete(key); throw error;}));
+    return templates.get(key);
   }
   return async function build(script,options,signing) {
     if (typeof script.source!=='string') throw invalid('脚本源码必须是字符串');
     const target=options.target || 'bandpro';
     if (!['bandpro','redmi-watch5'].includes(target)) throw invalid('请选择支持的目标设备');
-    const files=new Map((await load(target)).map(file=>[file.path,file.content]));
+    const files=new Map((await load(target,options.useSystemFont===true)).map(file=>[file.path,file.content]));
     const update=manifest=>({...manifest,package:options.packageName,name:options.name,versionName:options.versionName,versionCode:options.versionCode,author:options.author});
     for (const name of [...files.keys()].filter(name=>/^manifest(?:-\w+)?\.json$/.test(name))) files.set(name,Buffer.from(JSON.stringify(update(JSON.parse(files.get(name))),null,2)));
     const manifest=JSON.parse(files.get('manifest.json'));

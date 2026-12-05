@@ -193,6 +193,33 @@ test('browser-only RPK API enforces login, CSRF, activation and ownership before
     assert.ok(!f.routes.has('/api/cloud/device/scripts/:id/rpk'));
   }finally{f.raw.close();}
 });
+
+test('pasted source builds a signed system-font RPK on each device', async () => {
+  const route='/api/cloud/rpk/build';
+  const source='ui.render(ui.text("Test"));';
+  const f=fixture();
+  try {
+    assert.equal((await f.request({source},'1',null,route)).statusCode,401);
+    assert.equal((await f.request({source,_csrf:'wrong'},'1',{id:1},route)).statusCode,403);
+    assert.equal((await f.request({source:'const ='},'1',{id:1},route)).statusCode,400);
+    assert.equal(f.balance(),20);
+    for (const [target,designWidth] of [['bandpro',336],['redmi-watch5',432]]) {
+      const response=await f.request({source,target,requestId:'source-build-request-'+designWidth,options:{useSystemFont:true}},'1',{id:1},route);
+      assert.equal(response.statusCode,200);
+      assert.equal(response.body.chargedCents,10);
+      const buffer=Buffer.from(response.body.rpkBase64,'base64');
+      verifySignature(buffer,keys.certificate);
+      const zip=await JSZip.loadAsync(buffer);
+      assert.equal(JSON.parse(await zip.file('manifest.json').async('string')).config.designWidth,designWidth);
+      assert.equal(JSON.parse(await zip.file('common/payload.json').async('string')).code,source);
+      assert.equal(zip.file('common/fonts/active.ttf'),null);
+      for (const name of ['pages/workspace/run/run.js','pages/overlay/text-input/text-input.js']) {
+        assert.doesNotMatch(await zip.file(name).async('string'),/JSLabActive|active\.ttf/);
+      }
+    }
+    assert.equal(f.raw.prepare('SELECT COUNT(*) AS n FROM cloud_scripts').get().n,2);
+  } finally { f.raw.close(); }
+});
 test('success deducts exactly 10 cents; concurrent retries and restart replays never double charge',async()=>{
   let calls=0,release;
   const gate=new Promise(resolve=>release=resolve);

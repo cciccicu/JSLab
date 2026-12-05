@@ -1,5 +1,6 @@
 const { BAND_BBS_CHANNELS } = require('./browser-downloads');
 const { renderPromptDownload } = require('./browser-prompt-download');
+const { renderSafetyNotice } = require('./browser-view');
 
 function registerHomePage(ctx, options, view) {
   const { downloads, escapeHtml } = options;
@@ -10,6 +11,7 @@ function registerHomePage(ctx, options, view) {
       : '<span class="jslab-home-unavailable" aria-disabled="true">Android 同步器暂未提供</span>';
     return view.page(req, res, `
       <section class="plugin-page jslab-cloud-page jslab-public jslab-home-page">
+        ${renderSafetyNotice(true)}
         <div class="jslab-home-hero">
           <div class="jslab-home-intro">
             <div class="jslab-home-brand"><img src="/jslab-cloud/assets/jslab-mark.png" width="48" height="48" alt=""><span>JSLab<small>JAVASCRIPT ON YOUR WRIST</small></span></div>

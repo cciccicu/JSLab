@@ -1,5 +1,9 @@
 const { withErrorMessage } = require('./error-messages');
 
+function renderSafetyNotice(includeScripts = false) {
+  return `<aside class="jslab-safety-notice" data-jslab-safety-notice aria-label="安全提醒"><div><strong>安全提醒</strong><p>请从官方商店或开发者的官方发布渠道获取快应用，切勿下载或安装来源不明的快应用。${includeScripts ? '仅运行来源可信、内容可确认的脚本。' : ''}</p></div><button type="button" class="jslab-safety-close" data-jslab-safety-close aria-label="关闭本次安全提醒">关闭</button></aside>`;
+}
+
 function createBrowserView(ctx, options) {
   const { escapeHtml } = options;
   const assetVersion = options.assetsVersion;
@@ -25,4 +29,4 @@ function createBrowserView(ctx, options) {
   return { csrf, escAttr, page, button, isAjax, json, modal, statusBadge, marketForm };
 }
 
-module.exports = { createBrowserView };
+module.exports = { createBrowserView, renderSafetyNotice };
