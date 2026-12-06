@@ -20,8 +20,8 @@ android {
         applicationId = "icu.ccicc.jslab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10002
-        versionName = "1.0.2"
+        versionCode = 10003
+        versionName = "1.0.3"
     }
     if (signing.isNotEmpty()) {
         signingConfigs.create("wearable") {

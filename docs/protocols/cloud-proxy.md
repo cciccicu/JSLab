@@ -18,12 +18,12 @@ Vela 客户端可以直接使用 `@system.fetch` 访问云端，也可以经由 
 
 | 请求 payload 字段 | 含义 |
 | --- | --- |
-| `url` | 完整 HTTP(S) URL，最多 4096 个 UTF-8 字节 |
-| `method` | `GET`、`POST`、`PUT`、`DELETE`、`PATCH` 或 `HEAD`，缺省为 `GET` |
-| `headers` | 可选对象，最多 16 项，单值最多 2048 个 UTF-8 字节，禁止回车/换行及 `Host`、`Cookie`、`Connection`、`Keep-Alive`、`Transfer-Encoding`、`Content-Length`、`Upgrade`、`TE`、`Trailer`、`Proxy-*` 等敏感或逐跳头 |
+| `url` | 完整 HTTP(S) URL，最多 16 KiB（UTF-8） |
+| `method` | 任意合法 HTTP 方法（如 `GET`、`POST`、`PUT`、`DELETE`、`PATCH`、`HEAD`、`OPTIONS` 等），缺省为 `GET` |
+| `headers` | 可选对象，最多 64 项，单值最多 16 KiB（UTF-8），不设请求头黑名单，仅拒绝非法头名及包含 `\r`/`\n`/`\0` 的值 |
 | `body` | UTF-8 文本，缺省为空字符串 |
 
-响应结果包含 HTTP `status`、`headers`（至少包含 `content-type`）和 UTF-8 文本 `body`。非成功 HTTP 状态也会返回给设备，由设备或脚本自行解释业务错误；网络失败和无法解码的响应通过 RPC 错误返回。
+响应结果包含 HTTP `status`、全部响应 `headers`（含 `content-type`、`set-cookie` 等，小写键名）和 UTF-8 文本 `body`。非成功 HTTP 状态也会返回给设备，由设备或脚本自行解释业务错误；网络失败和无法解码的响应通过 RPC 错误返回。
 
 设备令牌只随当前请求传递。配套端不持久化、显示或记录 `Authorization` 内容；关闭代理不影响本地脚本同步。
 
@@ -38,7 +38,7 @@ AstroBox 使用 WASI HTTP 客户端 `waki`，连接超时为 10 秒。Android �
 ## 实现位置
 
 - Vela：`vela-quickapp/src/utils/cloud/cloudTransport.js` 选择传输方式，`bridge/companionBridge.js` 管理 RPC 等待和断线清理。
-- AstroBox：`astrobox-plugin-sync/src/lib.rs` 中的 `cloud_proxy_request` 和 `forward_cloud_request`。
+- AstroBox：`astrobox-plugin-sync/src/cloud_proxy.rs` 中的 `cloud_proxy_request` 和 `forward_cloud_request`。
 - Android：`android-sync/app/src/main/java/icu/ccicc/jslab/sync/data/CloudProxy.kt`。
 
 接口升级应保留已有消息字段和语义。修改源码接口识别规则时，同时核对两种配套端的兼容性测试。

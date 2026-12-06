@@ -2,7 +2,7 @@
 
 `system.http.request()` 用来发 HTTP 请求（兼容小米的 `fetch.fetch()` 接口），`system.network` 用来查看当前网络类型。
 
-在 JSLab 内运行脚本时，`system.http.request()` 会自动跟随 **设置 > 传输方式**：选 `fetch` 直连时走设备原生网络，选 `JSLabSync` 网络桥接时经配套端转发（`responseType` 为 `file` 或 `arraybuffer` 时仍走原生 `fetch`）。独立打包的 RPK 则始终使用设备原生网络。
+在 JSLab 内运行脚本时，`system.http.request()` 会自动跟随 **设置 > 传输方式**：选 `fetch` 直连时走设备原生网络，选 `JSLabSync` 网络桥接时经配套端转发（`responseType` 为 `file` 或 `arraybuffer` 时仍走原生 `fetch`）。新版配套端（Android 同步器 1.0.3+ / AstroBox 插件 2.0.4+）支持任意合法 HTTP 方法、自定义请求头（含 `Cookie` 等）与完整响应头透传，单次请求与响应文本上限为 4 MiB。独立打包的 RPK 则始终使用设备原生网络。
 
 ## 发送 GET 请求
 

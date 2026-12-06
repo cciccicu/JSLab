@@ -1,32 +1,36 @@
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::time::Duration;
 use waki::{Client as HttpClient, Method as HttpMethod};
 
-pub const MAX_CLOUD_URL_BYTES: usize = 4 * 1024;
+pub const MAX_CLOUD_URL_BYTES: usize = 16 * 1024;
 pub const MAX_CLOUD_BODY_BYTES: usize = 4 * 1024 * 1024;
-pub const MAX_CLOUD_HEADERS: usize = 16;
-pub const MAX_CLOUD_HEADER_VALUE_BYTES: usize = 2 * 1024;
+pub const MAX_CLOUD_HEADERS: usize = 64;
+pub const MAX_CLOUD_HEADER_VALUE_BYTES: usize = 16 * 1024;
 
-fn cloud_proxy_header_allowed(name: &str) -> bool {
-    if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
-        return false;
+fn is_http_token(value: &str) -> bool {
+    !value.is_empty()
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_graphic() && !b"()<>@,;:\\\"/[]?={}".contains(&b))
+}
+
+fn parse_http_method(raw: &str) -> Result<HttpMethod, String> {
+    let upper = raw.trim().to_ascii_uppercase();
+    if !is_http_token(&upper) {
+        return Err("cloud proxy method is invalid".into());
     }
-    let lower = name.to_ascii_lowercase();
-    if lower.starts_with("proxy-") {
-        return false;
-    }
-    !matches!(
-        lower.as_str(),
-        "host"
-            | "cookie"
-            | "connection"
-            | "keep-alive"
-            | "transfer-encoding"
-            | "content-length"
-            | "upgrade"
-            | "te"
-            | "trailer"
-    )
+    Ok(match upper.as_str() {
+        "GET" => HttpMethod::Get,
+        "POST" => HttpMethod::Post,
+        "PUT" => HttpMethod::Put,
+        "DELETE" => HttpMethod::Delete,
+        "PATCH" => HttpMethod::Patch,
+        "HEAD" => HttpMethod::Head,
+        "OPTIONS" => HttpMethod::Options,
+        "CONNECT" => HttpMethod::Connect,
+        "TRACE" => HttpMethod::Trace,
+        _ => HttpMethod::Other(upper),
+    })
 }
 
 pub fn cloud_proxy_request(
@@ -39,21 +43,7 @@ pub fn cloud_proxy_request(
     if url.len() > MAX_CLOUD_URL_BYTES || !(url.starts_with("http://") || url.starts_with("https://")) {
         return Err("cloud proxy URL is invalid".into());
     }
-    let method = match payload
-        .get("method")
-        .and_then(Value::as_str)
-        .unwrap_or("GET")
-        .to_ascii_uppercase()
-        .as_str()
-    {
-        "GET" => HttpMethod::Get,
-        "POST" => HttpMethod::Post,
-        "PUT" => HttpMethod::Put,
-        "DELETE" => HttpMethod::Delete,
-        "PATCH" => HttpMethod::Patch,
-        "HEAD" => HttpMethod::Head,
-        _ => return Err("cloud proxy method is not permitted".into()),
-    };
+    let method = parse_http_method(payload.get("method").and_then(Value::as_str).unwrap_or("GET"))?;
     let body = payload
         .get("body")
         .and_then(Value::as_str)
@@ -69,11 +59,15 @@ pub fn cloud_proxy_request(
             return Err("cloud proxy has too many headers".into());
         }
         for (name, value) in values {
-            if !cloud_proxy_header_allowed(name) {
-                return Err("cloud proxy header is not permitted".into());
+            if !is_http_token(name) {
+                return Err("cloud proxy header is invalid".into());
             }
             let value = value.as_str().ok_or("cloud proxy header is invalid")?;
-            if value.len() > MAX_CLOUD_HEADER_VALUE_BYTES || value.contains('\r') || value.contains('\n') {
+            if value.len() > MAX_CLOUD_HEADER_VALUE_BYTES
+                || value.contains('\r')
+                || value.contains('\n')
+                || value.contains('\0')
+            {
                 return Err("cloud proxy header is invalid".into());
             }
             headers.push((name.clone(), value.to_string()));
@@ -96,11 +90,26 @@ pub fn forward_cloud_request(payload: &Value) -> Result<Value, String> {
         .send()
         .map_err(|_| "cloud proxy network request failed".to_string())?;
     let status = response.status_code();
-    let content_type = response
-        .header("content-type")
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or("application/octet-stream")
-        .to_string();
+    let mut response_headers = Map::new();
+    for (name, value) in response.headers() {
+        let key = name.as_str().to_ascii_lowercase();
+        let val = value.to_str().unwrap_or_default().to_string();
+        match response_headers.get_mut(&key) {
+            Some(Value::String(existing)) => {
+                existing.push_str(", ");
+                existing.push_str(&val);
+            }
+            _ => {
+                response_headers.insert(key, Value::String(val));
+            }
+        }
+    }
+    if !response_headers.contains_key("content-type") {
+        response_headers.insert(
+            "content-type".to_string(),
+            Value::String("application/octet-stream".to_string()),
+        );
+    }
     let mut body = Vec::new();
     while let Some(mut chunk) = response
         .chunk(8 * 1024)
@@ -114,7 +123,7 @@ pub fn forward_cloud_request(payload: &Value) -> Result<Value, String> {
     let body = String::from_utf8(body).map_err(|_| "cloud proxy response is not UTF-8".to_string())?;
     Ok(json!({
         "status": status,
-        "headers": { "content-type": content_type },
+        "headers": Value::Object(response_headers),
         "body": body,
     }))
 }
@@ -124,17 +133,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cloud_proxy_accepts_relaxed_headers_methods_and_bodies() {
-        let url = "https://example.test/api/custom";
+    fn cloud_proxy_allows_arbitrary_headers_methods_and_keeps_resource_caps() {
+        let url = "https://user:pass@example.test/api/custom#frag";
         let request = json!({
             "url": url,
-            "method": "PATCH",
-            "headers": { "X-Custom-Token": "abc", "Accept": "application/json" },
+            "method": "OPTIONS",
+            "headers": {
+                "Cookie": "sid=123",
+                "Host": "override.test",
+                "X-Custom-Token": "abc",
+                "Accept": "application/json"
+            },
             "body": "x".repeat(128 * 1024)
         });
         assert!(cloud_proxy_request(&request).is_ok());
-        assert!(cloud_proxy_request(&json!({ "url": url, "headers": { "Cookie": "a=1" } })).is_err());
-        assert!(cloud_proxy_request(&json!({ "url": url, "headers": { "Host": "evil.test" } })).is_err());
+        assert!(cloud_proxy_request(&json!({ "url": url, "method": "PROPFIND" })).is_ok());
+        assert!(cloud_proxy_request(&json!({ "url": url, "headers": { "X-Bad": "a\r\nb" } })).is_err());
         assert!(cloud_proxy_request(&json!({ "url": url, "body": "x".repeat(MAX_CLOUD_BODY_BYTES + 1) })).is_err());
     }
 }

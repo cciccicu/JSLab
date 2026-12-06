@@ -45,7 +45,7 @@ class CloudProxyTest {
         }
     }
 
-    @Test fun `redirects do not leak credentials and sensitive headers remain blocked`() = runTest {
+    @Test fun `proxy forwards cookies, custom headers, arbitrary methods, userinfo URLs, and keeps resource caps`() = runTest {
         MockWebServer().use { server ->
             val proxy = CloudProxy()
             server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "https://example.invalid/private"))
@@ -53,9 +53,23 @@ class CloudProxyTest {
                 "headers" to json("Authorization" to "Bearer secret"))).getInt("status"))
             server.takeRequest()
             assertEquals(1, server.requestCount)
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "headers" to json("Cookie" to "secret"))) }.isFailure)
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "headers" to json("Host" to "evil.test"))) }.isFailure)
-            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "method" to "TRACE")) }.isFailure)
+
+            server.enqueue(MockResponse().setHeader("Set-Cookie", "sid=456; Path=/").setBody("ok"))
+            val urlWithAuth = server.url("/custom#frag").newBuilder().username("u").password("p").build().toString()
+            val resp = proxy.forward(json(
+                "url" to urlWithAuth,
+                "method" to "OPTIONS",
+                "headers" to json("Cookie" to "a=1", "Host" to "override.test")
+            ))
+            assertEquals(200, resp.getInt("status"))
+            assertEquals("sid=456; Path=/", resp.getJSONObject("headers").getString("set-cookie"))
+            val req = server.takeRequest()
+            assertEquals("OPTIONS", req.method)
+            assertEquals("a=1", req.getHeader("Cookie"))
+            assertEquals("override.test", req.getHeader("Host"))
+
+            // Invalid header control characters and oversize payloads are still rejected
+            assertTrue(runCatching { proxy.forward(json("url" to server.url("/").toString(), "headers" to json("X-Bad" to "a\r\nb"))) }.isFailure)
             server.enqueue(MockResponse().setBody("{}"))
             proxy.forward(json("url" to server.url("/").toString()))
             assertNull(server.takeRequest().getHeader("Authorization"))

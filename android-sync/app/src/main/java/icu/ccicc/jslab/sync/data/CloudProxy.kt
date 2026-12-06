@@ -26,23 +26,19 @@ class CloudProxy(private val client: OkHttpClient = OkHttpClient.Builder()
         val urlText = payload.getString("url")
         require(urlText.toByteArray(Charsets.UTF_8).size <= MAX_URL_BYTES) { "云端 URL 过长" }
         val url = urlText.toHttpUrlOrNull() ?: throw IOException("云端 URL 无效")
-        require(url.username.isEmpty() && url.password.isEmpty() && url.fragment == null) { "云端 URL 无效" }
-        val method = payload.optString("method", "GET").uppercase()
-        require(method in ALLOWED_METHODS) { "不支持的云端请求方式" }
+        val method = payload.optString("method", "GET").trim().uppercase()
+        require(METHOD_REGEX.matches(method)) { "不支持的云端请求方式" }
         val body = payload.optString("body", "").toByteArray(Charsets.UTF_8)
         require(body.size <= MAX_BODY_BYTES) { "云端请求过大" }
         val request = Request.Builder().url(url)
         val headers = payload.optJSONObject("headers") ?: JSONObject()
         require(headers.length() <= MAX_HEADER_COUNT) { "云端请求头过多" }
         headers.keys().forEach { name ->
-            val lower = name.lowercase()
             val value = headers.getString(name)
             require(
                 HEADER_NAME_REGEX.matches(name) &&
-                    lower !in BLOCKED_HEADERS &&
-                    !lower.startsWith("proxy-") &&
                     value.toByteArray(Charsets.UTF_8).size <= MAX_HEADER_VALUE_BYTES &&
-                    '\r' !in value && '\n' !in value
+                    '\r' !in value && '\n' !in value && '\u0000' !in value
             ) { "云端请求头无效" }
             request.header(name, value)
         }
@@ -75,9 +71,7 @@ class CloudProxy(private val client: OkHttpClient = OkHttpClient.Builder()
                         val responseHeaders = JSONObject()
                         it.headers.names().forEach { headerName ->
                             val lower = headerName.lowercase()
-                            if (lower != "set-cookie") {
-                                responseHeaders.put(lower, it.header(headerName) ?: "")
-                            }
+                            responseHeaders.put(lower, it.headers(headerName).joinToString(", "))
                         }
                         if (!responseHeaders.has("content-type")) {
                             responseHeaders.put("content-type", "application/octet-stream")
@@ -94,15 +88,11 @@ class CloudProxy(private val client: OkHttpClient = OkHttpClient.Builder()
     }
 
     companion object {
-        private const val MAX_URL_BYTES = 4096
+        private const val MAX_URL_BYTES = 16 * 1024
         private const val MAX_BODY_BYTES = 4 * 1024 * 1024
-        private const val MAX_HEADER_COUNT = 16
-        private const val MAX_HEADER_VALUE_BYTES = 2048
-        private val ALLOWED_METHODS = setOf("GET", "POST", "PUT", "DELETE", "PATCH", "HEAD")
-        private val HEADER_NAME_REGEX = Regex("^[A-Za-z0-9-]+$")
-        private val BLOCKED_HEADERS = setOf(
-            "host", "cookie", "connection", "keep-alive", "transfer-encoding",
-            "content-length", "upgrade", "te", "trailer"
-        )
+        private const val MAX_HEADER_COUNT = 64
+        private const val MAX_HEADER_VALUE_BYTES = 16 * 1024
+        private val METHOD_REGEX = Regex("^[!#$%&'*+\\-.^_`|~0-9A-Z]+$")
+        private val HEADER_NAME_REGEX = Regex("^[!#$%&'*+\\-.^_`|~0-9A-Za-z]+$")
     }
 }
