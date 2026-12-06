@@ -72,7 +72,7 @@ function createAiService(state) {
     });
     return cancel();
   };
-  const settleAiReservation = (reservationId, userId, mode, model, inputTokens, outputTokens, cachedInputTokens, prices) => {
+  const settleAiReservation = (reservationId, userId, mode, model, inputTokens, outputTokens, cachedInputTokens, prices, record = {}) => {
     const chargedCents = tokenCost(inputTokens, outputTokens, cachedInputTokens, prices);
     const settle = ctx.db.transaction(() => {
       const reservation = ctx.db.prepare(`SELECT * FROM ${aiReservations} WHERE id=? AND user_id=? AND status='reserved'`)
@@ -92,13 +92,30 @@ function createAiService(state) {
       const settled = ctx.db.prepare(`UPDATE ${aiReservations} SET status='settled', settled_at=datetime('now') WHERE id=? AND status='reserved'`)
         .run(reservationId);
       if (!settled.changes) return null;
-      ctx.db.prepare(`INSERT INTO ${aiUsage} (user_id,mode,model,input_tokens,output_tokens,total_tokens,charged_cents)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`).run(userId, mode, model, inputTokens, outputTokens, inputTokens + outputTokens, chargedCents);
+      ctx.db.prepare(`INSERT INTO ${aiUsage} (
+        user_id, device_id, mode, model, input_tokens, output_tokens, total_tokens, charged_cents,
+        script_name, prompt_version, prompt_text, source_text, response_text, finish_reason
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        userId,
+        record.deviceId || null,
+        mode,
+        model,
+        inputTokens,
+        outputTokens,
+        inputTokens + outputTokens,
+        chargedCents,
+        String(record.scriptName || ''),
+        Number(record.promptVersion) || 0,
+        String(record.promptText || ''),
+        String(record.sourceText || ''),
+        String(record.responseText || ''),
+        String(record.finishReason || '')
+      );
       return { chargedCents, remainingCreditCents: entitlementFor(userId).ai_credit_cents };
     });
     return settle();
   };
-  const generateAiSource = async (user, body, jslabVersion) => {
+  const generateAiSource = async (user, body, jslabVersion, deviceId = null) => {
     if (body?.runtimeContract !== RUNTIME_CONTRACT) return { error: 'runtime_contract_mismatch', status: 409 };
     const mode = body?.mode === 'rewrite' ? 'rewrite' : body?.mode === 'create' ? 'create' : '';
     const prompt = String(body?.prompt || '').trim();
@@ -155,7 +172,15 @@ function createAiService(state) {
       cancelAiReservation(reservation.id);
       return { error: 'ai_invalid_response', status: 502 };
     }
-    const billing = settleAiReservation(reservation.id, user.id, mode, model, inputTokens, outputTokens, cachedInputTokens, prices);
+    const billing = settleAiReservation(reservation.id, user.id, mode, model, inputTokens, outputTokens, cachedInputTokens, prices, {
+      deviceId,
+      scriptName: name,
+      promptVersion: aiPromptVersion,
+      promptText: prompt,
+      sourceText: mode === 'rewrite' ? source : '',
+      responseText: code,
+      finishReason: finishReason || ''
+    });
     if (!billing) {
       cancelAiReservation(reservation.id);
       return { error: 'ai_credit_insufficient', status: 402 };

@@ -1,5 +1,7 @@
 'use strict';
 
+const { registerAdminLogsPage } = require('./admin-logs-pages');
+
 function renderDistributionCard(title, colLabel, rowsHtml, colClass = 'col-md-6') {
   return `
     <div class="${colClass}">
@@ -18,11 +20,13 @@ function renderDistributionCard(title, colLabel, rowsHtml, colClass = 'col-md-6'
 }
 
 function registerAdminPages(state, services) {
-  const { ctx, marketScripts, reviews, reports, entitlements, aiUsage,
+  const { ctx, scripts, marketScripts, devices, reviews, reports, entitlements, activationCodes, aiUsage,
     currentUser, escapeHtml, formatCredit, log, assetsVersion } = state;
+  const rpkBuilds = ctx.db.table('rpk_builds');
   const { marketSnapshot, reviewContentHash, applyMarketDecision, reportSnapshot, resolveMarketReport } = services.market;
   const { issueActivationCodes } = services.activation;
   const telemetry = services.telemetry;
+  registerAdminLogsPage(state, services);
   const encodeReviewSnapshot = snapshot => Buffer.from(JSON.stringify(snapshot), 'utf8').toString('base64');
   const reportStatusLabels = { pending: '待处理', dismissed: '已忽略', taken_down: '已下架' };
   const styleLink = `<link rel="stylesheet" href="/jslab-cloud/assets/jslab-cloud.css?v=${assetsVersion}">`;
@@ -57,7 +61,28 @@ function registerAdminPages(state, services) {
       `SELECT COUNT(*) AS activated, COALESCE(SUM(ai_credit_cents), 0) AS credit_cents FROM ${entitlements} WHERE cloud_enabled=1 AND ai_enabled=1`
     ).get();
     const usageSummary = ctx.db.prepare(
-      `SELECT COALESCE(SUM(total_tokens),0) AS tokens, COALESCE(SUM(charged_cents),0) AS charged_cents FROM ${aiUsage}`
+      `SELECT COUNT(*) AS count, COALESCE(SUM(total_tokens),0) AS tokens, COALESCE(SUM(charged_cents),0) AS charged_cents FROM ${aiUsage}`
+    ).get();
+    const marketSummary = ctx.db.prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN status = 'published' THEN 1 ELSE 0 END), 0) AS published,
+        COALESCE(SUM(CASE WHEN status = 'pending' OR pending_status = 'pending' THEN 1 ELSE 0 END), 0) AS pending,
+        COALESCE(SUM(CASE WHEN status = 'rejected' OR pending_status = 'rejected' THEN 1 ELSE 0 END), 0) AS rejected
+      FROM ${marketScripts}
+    `).get();
+    const deviceSummary = ctx.db.prepare(`
+      SELECT
+        COALESCE(SUM(CASE WHEN revoked_at IS NULL THEN 1 ELSE 0 END), 0) AS active,
+        COALESCE(SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS revoked
+      FROM ${devices}
+    `).get();
+    const scriptCount = ctx.db.prepare(`SELECT COUNT(*) AS count FROM ${scripts}`).get().count;
+    const codeSummary = ctx.db.prepare(`
+      SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN redeemed_at IS NOT NULL THEN 1 ELSE 0 END), 0) AS redeemed
+      FROM ${activationCodes}
+    `).get();
+    const rpkSummary = ctx.db.prepare(
+      `SELECT COUNT(*) AS count, COALESCE(SUM(charged_cents), 0) AS charged_cents FROM ${rpkBuilds}`
     ).get();
     const telemetrySummary = telemetry ? telemetry.getAdminSummary() : { totalTerminals: 0, active7d: 0, totalErrors: 0 };
     const reportRows = ctx.db.prepare(
@@ -124,6 +149,7 @@ function registerAdminPages(state, services) {
             <p>管理账户激活、AI 用量、终端统计与市场审核。</p>
           </div>
           <div class="plugin-actions">
+            <a class="btn btn-outline-primary" href="/admin/jslab-cloud/logs">运行与审核日志</a>
             <a class="btn btn-outline-primary" href="/admin/jslab-cloud/telemetry">终端与报错统计</a>
             <a class="btn btn-outline-primary" href="/admin/jslab-cloud/downloads">安装包下载</a>
           </div>
@@ -131,8 +157,13 @@ function registerAdminPages(state, services) {
         <div class="jslab-cloud-admin-summary">
           <div><span>已激活账户</span><strong>${entitlementSummary.activated}</strong></div>
           <div><span>剩余 JSLab 额度</span><strong>¥${formatCredit(entitlementSummary.credit_cents)}</strong></div>
+          <div><span>激活码（已兑/总计）</span><strong>${codeSummary.redeemed} / ${codeSummary.total}</strong></div>
+          <div><span>AI 生成（次 / 费用）</span><strong>${usageSummary.count} / ¥${formatCredit(usageSummary.charged_cents)}</strong></div>
           <div><span>已计费 Token</span><strong>${Number(usageSummary.tokens).toLocaleString()}</strong></div>
-          <div><span>AI 费用</span><strong>¥${formatCredit(usageSummary.charged_cents)}</strong></div>
+          <div><span>RPK 打包（次 / 费用）</span><strong>${rpkSummary.count} / ¥${formatCredit(rpkSummary.charged_cents)}</strong></div>
+          <div><span>市场（发布/待审/拒绝）</span><strong>${marketSummary.published} / ${marketSummary.pending} / ${marketSummary.rejected}</strong></div>
+          <div><span>已配对设备（有效/撤销）</span><strong>${deviceSummary.active} / ${deviceSummary.revoked}</strong></div>
+          <div><span>云空间脚本</span><strong>${scriptCount}</strong></div>
           <div><span>累计联网终端</span><strong>${telemetrySummary.totalTerminals}</strong></div>
           <div><span>7 日活跃终端</span><strong>${telemetrySummary.active7d}</strong></div>
           <div><span>内部报错累计</span><strong>${telemetrySummary.totalErrors}</strong></div>
@@ -346,6 +377,18 @@ function registerAdminPages(state, services) {
            <button name="status" value="rejected" class="btn btn-outline-danger">人工拒绝</button>
          </form>`
       : '';
+    const reviewHistory = ctx.db.prepare(`SELECT model,decision,reason,created_at FROM ${reviews} WHERE script_id=? ORDER BY id DESC LIMIT 20`).all(id);
+    const reviewHistorySection = reviewHistory.length
+      ? `<div class="card jslab-cloud-admin-section">
+           <div class="card-header"><h2 class="h6 mb-0">LLM 审核历史（共 ${reviewHistory.length} 条）</h2></div>
+           <div class="table-responsive">
+             <table class="table table-sm align-middle mb-0">
+               <thead><tr><th>时间</th><th>模型</th><th>结论</th><th>理由</th></tr></thead>
+               <tbody>${reviewHistory.map(item => `<tr><td class="small text-body-secondary">${escapeHtml(item.created_at)}</td><td class="small font-monospace">${escapeHtml(item.model)}</td><td><span class="badge text-bg-${item.decision === 'approve' ? 'success' : 'danger'}">${item.decision === 'approve' ? '通过' : '拒绝'}</span></td><td class="small text-break">${escapeHtml(item.reason)}</td></tr>`).join('')}</tbody>
+             </table>
+           </div>
+         </div>`
+      : '';
     return ctx.render.adminPage(req, res, `${styleLink}
       <section class="plugin-page jslab-cloud-page jslab-cloud-admin">
         <header class="plugin-page-header plugin-page-heading">
@@ -360,6 +403,7 @@ function registerAdminPages(state, services) {
         ${llmResult}
         <div class="card jslab-cloud-source-card"><div class="card-header"><h2 class="h5 mb-0">${needsReview ? '待审核源码' : '脚本源码'}</h2></div><pre class="jslab-cloud-source" tabindex="0" aria-label="脚本源码"><code>${escapeHtml(source)}</code></pre></div>
         ${previousSource}
+        ${reviewHistorySection}
         <div class="plugin-actions">${actions}</div>
       </section>`, { page_title: '市场脚本审核' });
   });

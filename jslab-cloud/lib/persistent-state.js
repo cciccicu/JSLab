@@ -90,7 +90,11 @@ function ensurePersistentState(ctx) {
       CREATE TABLE IF NOT EXISTS ${t('ai_usage')} (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, device_id INTEGER,
         mode TEXT NOT NULL, model TEXT NOT NULL, input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL,
-        total_tokens INTEGER NOT NULL, charged_cents INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        total_tokens INTEGER NOT NULL, charged_cents INTEGER NOT NULL,
+        script_name TEXT NOT NULL DEFAULT '', prompt_version INTEGER NOT NULL DEFAULT 0,
+        prompt_text TEXT NOT NULL DEFAULT '', source_text TEXT NOT NULL DEFAULT '',
+        response_text TEXT NOT NULL DEFAULT '', finish_reason TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
       CREATE TABLE IF NOT EXISTS ${t('ai_reservations')} (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, reserved_cents INTEGER NOT NULL,
@@ -148,6 +152,17 @@ function ensurePersistentState(ctx) {
     const reportColumns = ctx.db.prepare(`PRAGMA table_info(${t('market_reports')})`).all();
     for (const [name, definition] of Object.entries({ status: "TEXT NOT NULL DEFAULT 'pending'", resolved_by: 'INTEGER', resolved_at: 'TEXT' })) {
       if (!reportColumns.some(column => column.name === name)) ctx.db.exec(`ALTER TABLE ${t('market_reports')} ADD COLUMN ${name} ${definition}`);
+    }
+    const aiUsageColumns = ctx.db.prepare(`PRAGMA table_info(${t('ai_usage')})`).all();
+    for (const [name, definition] of Object.entries({
+      script_name: "TEXT NOT NULL DEFAULT ''",
+      prompt_version: 'INTEGER NOT NULL DEFAULT 0',
+      prompt_text: "TEXT NOT NULL DEFAULT ''",
+      source_text: "TEXT NOT NULL DEFAULT ''",
+      response_text: "TEXT NOT NULL DEFAULT ''",
+      finish_reason: "TEXT NOT NULL DEFAULT ''"
+    })) {
+      if (!aiUsageColumns.some(column => column.name === name)) ctx.db.exec(`ALTER TABLE ${t('ai_usage')} ADD COLUMN ${name} ${definition}`);
     }
 }
 module.exports = { ensurePersistentState, DEFAULT_AI_MODEL, DEFAULT_MARKET_MODERATION_PROMPT };

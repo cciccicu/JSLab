@@ -83,7 +83,9 @@ function registerDeviceApi(state, services) {
     json(res, 200, { runtimeContract: RUNTIME_CONTRACT, entitlement: { cloudEnabled: entitlement.cloud_enabled === 1, aiEnabled: entitlement.ai_enabled === 1, aiCreditCents: Number(entitlement.ai_credit_cents) || 0 } });
   });
   ctx.routes.frontend.post('/api/cloud/device/ai/generate', track, requireDevice, async (req, res) => {
-    const user = deviceUser(req); const result = await ai.generateAiSource(user, req.body || {}, req.query?.jslabVersion);
+    const user = deviceUser(req);
+    const deviceId = req.jslabCloudDeviceIdentity?.device?.id || null;
+    const result = await ai.generateAiSource(user, req.body || {}, req.query?.jslabVersion, deviceId);
     if (result.error) return json(res, result.status, { error: result.error });
     return json(res, 200, result);
   });
