@@ -19,6 +19,7 @@
       <div if="{{!active}}" class="item action disabled-item">
         <text class="action-text disabled-text">{{inactiveActionText}}</text>
       </div>
+      <text class="retention-note">需求与生成代码可能留存用于合规与调优，勿填隐私</text>
     </scroll>
 
     <img static src="/common/images/hd.png" class="topbar" />

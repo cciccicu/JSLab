@@ -11,6 +11,7 @@
 .disabled-item { background-color:#303030; }
 .action-text { width:356px; font-size:28px; line-height:36px; font-weight:bold; color:#ffffff; text-align:center; lines:2; text-overflow:ellipsis; }
 .disabled-text { color:#8c8c8c; }
+.retention-note { width:396px; padding:4px 12px 0; font-size:18px; line-height:24px; color:rgba(255,255,255,0.48); text-align:center; }
 .topbar { position:absolute; left:0px; top:0px; width:432px; height:112px; }
 .back-button { position:absolute; left:30px; top:30px; width:72px; height:72px; }
 .time-text { position:absolute; left:108px; top:16px; width:216px; line-height:32px; font-size:24px; font-weight:bold; color:rgba(255,255,255,0.6); text-align:center; }
