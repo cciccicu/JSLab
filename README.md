@@ -23,6 +23,8 @@ JSLab 是面向小米 Vela 穿戴设备的开源 JavaScript 开发环境。你�
 
 从使用现成作品到发布自己的应用，JSLab 提供一条完整路径：在 JS 市场发现脚本，在设备上运行和修改，再分享源码，或通过云端导出可独立安装的快应用。
 
+对第一次做 Vela 应用的人，可以先写一个 JavaScript 文件，在手环上试功能、调界面，再决定要不要做成独立应用。已经有开发者用 JSLab 做早期原型，后来把原型做成了独立应用。
+
 <p align="center">
   <a href="jslab-cloud/assets/jslab-screen-scripts-20261009.png"><img src="jslab-cloud/assets/jslab-screen-scripts-20261009.png" width="29%" alt="设备端工作区：管理本地脚本" /></a>
   <a href="jslab-cloud/assets/jslab-screen-code-20261009.png"><img src="jslab-cloud/assets/jslab-screen-code-20261009.png" width="29%" alt="设备端编辑器：JavaScript 语法高亮" /></a>
@@ -147,10 +149,10 @@ JSLab/
 - **AstroBox 官方源**：[JSLab 社区版](https://abox.run/open?source=resv2&id=icu.ccicc.jslab&provider=OfficialV2)（[快应用发布仓库](https://github.com/cciccicu/JSLab_AstroBox_Release) · [同步插件发布仓库](https://github.com/cciccicu/JSLab-AstroBox-Plugin-Release)）
 - **米坛社区（BandBBS）**：[小米手环 Pro 系列](https://www.bandbbs.cn/resources/8607/) · [红米手表系列](https://www.bandbbs.cn/resources/8733/) · [社区讨论](https://www.bandbbs.cn/resources/3440/)
 
-**生态快照（截至 2026-11-20）：**
+**生态快照（截至 2026-12-16）：**
 
-- **已确认外部渠道下载**：合计超过 **5,789 次**（AstroBox **2,337 次**、米坛社区 **730 次**、表盘自定义工具当前版本 **722 次**及删除重发前已确认的 **2,000+ 次**）。AstroBox 改版前无法追溯的历史下载（估计约 2,000 次）、官网直接下载与 GitHub Releases 均未计入；统计口径为下载次数而非去重用户数。
-- **社区创作与交流**：[JS 市场](https://ccicc.icu/jslab-cloud/workspace/market)已有 **75 个公开脚本**，来自 **24 个作者账号**；用户交流群超过 **250 人**。
+- **实际使用**：2.1.0 于 12 月 6 日发布并首次加入基础使用统计。发布后约 10 天，官方服务记录到 **175 个联网终端**，其中 **112 个在最近 7 天活跃**。脚本市场已发布 **85 个作品**，官方服务记录了 **10 次 RPK 打包**。
+- **分发数据**：AstroBox 社区版 **3,532 次下载、23,295 次浏览、评分 5.0/5**；BandBBS **788 次下载**（[小米手环 8 Pro](https://www.bandbbs.cn/resources/4329/) 110、[9 Pro](https://www.bandbbs.cn/resources/3440/) 499、[10 Pro](https://www.bandbbs.cn/resources/8607/) 106、[REDMI Watch 5／6](https://www.bandbbs.cn/resources/8733/) 73）；表盘自定义工具 **896 次下载**。现有条目合计 **5,216 次下载**，计入重发前的记录和 AstroBox 改版前的估算，累计约 **9,200 次**。
 
 ## 反馈与贡献
 
