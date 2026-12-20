@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `bandpro`（默认） | 小米手环 Pro | 336×480 / 336 |
 | `redmi-watch5` | REDMI Watch 5 | 432×514 / 432 |
+| `band10` | 小米手环 10 | 212×520 / 212 |
 
 安装包文件名包含版本类型、设备和版本号：
 
@@ -11,6 +12,7 @@
 | --- | --- | --- |
 | Pro | `JSLab-Full-Pro-<版本>.rpk` | `JSLab-Community-Pro-<版本>.rpk` |
 | RW | `JSLab-Full-RW-<版本>.rpk` | `JSLab-Community-RW-<版本>.rpk` |
+| 手环 10 | `JSLab-Full-Band10-<版本>.rpk` | `JSLab-Community-Band10-<版本>.rpk` |
 
 现有 `bandpro` 和 `redmi-watch5` 构建标识保留，兼容已有构建和云端请求。
 
@@ -30,14 +32,18 @@
 npm run check:devices
 npm run release:bandpro
 npm run release:watch5
+npm run release:band10
 npm run release:community
 npm run release:community:watch5
+npm run release:community -- --target band10
 ```
 
-调试构建使用 `build:bandpro`、`build:watch5`。以上命令不连接模拟器、ADB 或设备。
+调试构建使用 `build:bandpro`、`build:watch5`、`build:band10`。以上命令不连接模拟器、ADB 或设备。
 旧 `build` / `release` 命令仍构建默认手环布局。
 新的设备入口在 `release-archive/` 输出安装包，同版本重建时覆盖旧包；编译结果按设备、发行类型和版本保存在
 其 `device-builds/` 下以便检查样式，同版本重建时覆盖。
+
+手环 10 的 CSS 位于 `targets/band10/`。共享模板为底栏按钮标记槽位，手环 10 在 `band10-chrome.css` 里为槽位指定弧形坐标。独立脚本 RPK 仍提供下文列出的两个目标。
 
 ## Watch 5 几何
 

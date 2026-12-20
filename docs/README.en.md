@@ -17,7 +17,7 @@
   </p>
 </div>
 
-**JSLab** is a full-stack, open-source (**GPL-3.0**) JavaScript development platform for **Xiaomi Vela** smartbands and smartwatches (Xiaomi Smart Band Pro series and REDMI Watch series).
+**JSLab** is a full-stack, open-source (**GPL-3.0**) JavaScript development platform for **Xiaomi Vela** smartbands and smartwatches (Xiaomi Smart Band 10 and 10 NFC, Xiaomi Smart Band Pro series and REDMI Watch series).
 
 Users can write, run, and share interactive utilities and mini-games directly on their wrist, sync scripts and data through companion tools on Android or AstroBox, collaborate in a self-hostable cloud workspace with AI-assisted coding, publish creations to the public Script Market, or package scripts into standalone installable `.rpk` QuickApps.
 

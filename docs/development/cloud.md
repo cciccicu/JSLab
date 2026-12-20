@@ -76,6 +76,6 @@ RPK 图标在文件选择后立即读取到内存，打包和重试使用缓存�
 
 本地预览可直接执行 `npm run setup`、`npm start`。使用 `JSLAB_DATA_DIR` 指定预览数据目录。生产服务地址、下载目录、AI 配置及设备网络入口见[部署与运营](cloud-operations.md)。
 
-所有新版设备云请求在 URL 中附带 `jslabVersion` 和 `jslabVersionCode`，来自客户端构建 manifest，直连与代理使用相同字段。云端统一根据 `jslabVersion` 判断能力；`jslabVersionCode` 保留为构建信息，不作为另一套判断依据。版本号不参与鉴权，缺省或非法版本沿用旧行为。生成接口返回可选的 `aiPromptVersion`，不改变旧响应字段。请求正文中的用户材料不参与系统提示词选择。新增能力时显式维护版本映射，不更改旧提示词快照。
+所有新版设备云请求在 URL 中附带 `jslabVersion`、`jslabVersionCode` 和 `jslabTarget`。前两个字段来自客户端构建 manifest，`jslabTarget` 来自安装包的 `SCREEN.id`。直连与代理使用相同字段。云端用 `jslabVersion` 选择 AI 接口能力，用 `jslabTarget` 选择 AI 生成界面的设备布局。缺省或非法版本沿用旧版能力，缺省或无效目标使用通用布局。生成接口返回可选的 `aiPromptVersion`，沿用旧响应字段。设备配对用于账号鉴权，匿名遥测用于统计，两者独立于 AI 布局选择。
 
 公开提示词下载默认提供最新版；`/docs/download/jslab-ai-prompt.md?version=1` 和 `?version=2` 分别提供旧快照。旧版提示词正文与系统消息均有一致性校验。

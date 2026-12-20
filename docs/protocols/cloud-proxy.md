@@ -4,13 +4,13 @@ Vela 客户端可以直接使用 `@system.fetch` 访问云端，也可以经由 
 
 ## 客户端版本
 
-新版 JSLab 的每次云端请求都在 URL 查询参数中携带 `jslabVersion`（manifest.versionName）与 `jslabVersionCode`（manifest.versionCode），包括配对、市场、文件与 AI 请求。已有查询参数继续保留，例如：
+新版 JSLab 的每次云端请求都在 URL 查询参数中携带安装包版本和构建目标，包括配对、市场、文件、错误上报和 AI 请求。`jslabVersion` 与 `jslabVersionCode` 来自 manifest；`jslabTarget` 来自安装包的 `SCREEN.id`，取值为 `bandpro`、`redmi-watch5` 或 `band10`。例如：
 
 ```text
-/api/cloud/device/market?mine=1&jslabVersion=2.0.6&jslabVersionCode=2061
+/api/cloud/device/market?mine=1&jslabVersion=2.1.0&jslabVersionCode=2100&jslabTarget=band10
 ```
 
-代理原样转发 URL，沿用现有请求头白名单。云端将缺省版本视为旧客户端，按版本选择兼容能力，并独立校验访问令牌。版本参数只附加到 JSLab 云服务请求。
+代理原样转发 URL，沿用现有请求头白名单。云端按 `jslabVersion` 选择兼容能力，按 `jslabTarget` 为 AI 选择布局，并独立校验访问令牌。缺省版本按旧客户端处理，缺省构建目标使用通用布局。构建信息只附加到 JSLab 云服务请求。
 
 ## 消息与返回值
 

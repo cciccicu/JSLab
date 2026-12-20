@@ -31,7 +31,7 @@ return main();
 
 判断是否确认请始终写 `answer.action === 'confirm'`，不要写 `if (answer.value)`——否则用户输入数字 `0` 或空字符串时会被误判成取消。
 
-`dialog.text` 默认最多输入 64 个字符，可用 `minLength`、`maxLength`（最大 8000）调整，也可用 `language: 'cn'` 或 `'en'` 指定默认输入法语言；结果会保留首尾空格，需要时调用 `answer.value.trim()`。
+`dialog.text` 默认最多输入 64 个字符，可用 `minLength`、`maxLength`（整数最大 8000）调整。传入 `maxLength: null` 可取消输入长度上限。用 `language: 'cn'` 或 `'en'` 指定默认输入法语言。结果会保留首尾空格，需要时调用 `answer.value.trim()`。
 
 ## 输入数字：`dialog.number`
 

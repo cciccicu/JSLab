@@ -8,11 +8,11 @@ JavaScript 工具和主机测试使用 Node.js 24。`package-lock.json` 固定 A
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm run build:bandpro` / `build:watch5` | 在隔离副本中生成对应设备的调试包 |
-| `npm run release:bandpro` / `release:watch5` | 构建完整发布包 |
-| `npm run release:community` / `release:community:watch5` | 构建对应设备的社区版 |
+| `npm run build:bandpro` / `build:watch5` / `build:band10` | 在隔离副本中生成对应设备的调试包 |
+| `npm run release:bandpro` / `release:watch5` / `release:band10` | 构建完整发布包 |
+| `npm run release:community` / `release:community:watch5` / `npm run release:community -- --target band10` | 构建对应设备的社区版 |
 | `npm run check:contract` | 检查运行契约、源码语法和页面入口 |
-| `npm run check:devices` | 检查两种设备的布局覆盖及安全边距 |
+| `npm run check:devices` | 检查设备布局覆盖及安全边距 |
 | `npm run lint` | 检查应用源码规范 |
 | `npm test` | 运行当前主机回归测试 |
 
@@ -30,7 +30,7 @@ JavaScript 工具和主机测试使用 Node.js 24。`package-lock.json` 固定 A
 
 Vela `.ux` 使用原生组件与其 CSS 子集。普通页面只有一个模板根节点，文字放入 `text` / `span`，列表采用稳定的 `tid`。样式沿用项目的 `@import` 方式；不要把浏览器 DOM、HTML 或 CSS Grid 引入设备页面。
 
-Pro 和 RW 共用模板、事件与业务逻辑，差异集中在尺寸参数和静态样式。布局维护、键盘与圆角检查见[设备布局说明](device-layouts.md)。隐藏页面时保留恢复所需状态，销毁页面时释放资源、定时器和订阅。
+Pro、RW 和 Band10 共用模板、事件与业务逻辑，差异集中在尺寸参数和静态样式。布局维护、键盘与圆角检查见[设备布局说明](device-layouts.md)。隐藏页面时保留恢复所需状态，销毁页面时释放资源、定时器和订阅。
 
 ## 运行契约与兼容性
 
@@ -40,6 +40,6 @@ Pro 和 RW 共用模板、事件与业务逻辑，差异集中在尺寸参数和
 
 ## 验证
 
-按改动选择现有测试入口：`test:core`、`test:files`、`test:editor`、`test:cloud`、`test:runtime`。涉及设备样式时检查两个构建目标；涉及共享运行器时检查模板同步。测试使用的历史兼容夹具保留在 `tests/fixtures/`，它们是有效的回归依据。
+按改动选择现有测试入口：`test:core`、`test:files`、`test:editor`、`test:cloud`、`test:runtime`。涉及设备样式时检查受影响的构建目标；涉及共享运行器时检查模板同步。测试使用的历史兼容夹具保留在 `tests/fixtures/`，它们是有效的回归依据。
 
 人工交互脚本集中在 [examples/diagnostics](../../examples/diagnostics/unified-runner-check.js)，安装到目标设备后检查视图切换、重载与对话框操作。

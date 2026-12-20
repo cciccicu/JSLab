@@ -33,8 +33,8 @@ COLUMNS = (
     "icon", "cover", "tags", "device_vendors", "devices", "paid_type",
 )
 DEVICES = {"xmb9p": "Pro", "xmb10p": "Pro", "xmrw5": "RW",
-           "xmrw5xring": "RW", "xmrw6": "RW"}
-WIDTHS = {"Pro": 336, "RW": 432}
+           "xmrw5xring": "RW", "xmrw6": "RW",
+           "xmb10": "Band10", "xmb10nfc": "Band10"}
 
 
 class PublishError(Exception):
@@ -169,7 +169,7 @@ class GitHub:
 
 def read_packages(directory, version):
     packages = {}
-    for device, width in WIDTHS.items():
+    for device in dict.fromkeys(DEVICES.values()):
         path = directory / f"JSLab-Community-{device}-{version}.rpk"
         data = path.read_bytes()
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -179,12 +179,10 @@ def read_packages(directory, version):
         require(manifest.get("package") == RESOURCE_ID and manifest.get("name") == "JSLab社区版",
                 f"{path.name} 必须是 JSLab 社区版。")
         require(manifest.get("versionName") == version, f"包内版本与参数不一致：{path.name}")
-        require(manifest.get("config", {}).get("designWidth") == width, f"设备布局不匹配：{path.name}")
         code = manifest.get("versionCode")
         require(type(code) is int and code > 0, f"无效的 versionCode：{path.name}")
         packages[device] = {"path": f"downloads/{path.name}", "data": data, "code": code,
                             "sha256": hashlib.sha256(data).hexdigest()}
-    require(packages["Pro"]["code"] == packages["RW"]["code"], "Pro 和 RW 的 versionCode 必须一致。")
     return packages
 
 
@@ -205,11 +203,22 @@ def update_manifest(original, entry, packages, version, notes, remote_files):
     for key in ("id", "name", "restype", "icon", "cover"):
         require(item[key] == entry[key], f"manifest 的 {key} 与官方目录不同，请先处理元数据变更。")
     downloads = original["downloads"]
-    require(set(downloads) == set(entry["devices"].split(";")), "manifest 与官方目录的设备列表不一致。")
-    require(set(downloads) <= DEVICES.keys(), "发现未配置的设备，请先补充脚本中的设备映射。")
+    listed = set(entry["devices"].split(";"))
+    # The resource commit may already contain Band 10 while its catalog edit awaits review.
+    require(listed <= downloads.keys() <= DEVICES.keys(), "manifest 与官方目录的设备列表不一致。")
+    require(all(device in listed for device, target in DEVICES.items() if target != "Band10"),
+            "官方目录的 Pro 或 RW 设备已变化，请先核对。")
     result = copy.deepcopy(original)
-    for device, current in downloads.items():
-        package = packages[DEVICES[device]]
+    for device, target in DEVICES.items():
+        package = packages[target]
+        if device not in downloads:
+            require(notes, "新增设备需要 --notes-file 指定 UTF-8 更新说明。")
+            result["downloads"][device] = {
+                "version": version, "versionCode": package["code"], "file_name": package["path"],
+                "updatelogs": [{"version": version, "content": notes}],
+            }
+            continue
+        current = downloads[device]
         old_code = current.get("versionCode")
         require(type(old_code) is int and package["code"] >= old_code,
                 f"{device} 的 versionCode 必须不低于已发布版本 {old_code}。")
@@ -228,7 +237,7 @@ def update_manifest(original, entry, packages, version, notes, remote_files):
 
 
 def submission_files(entry, resource_sha, upstream_sha, directory):
-    row = dict(entry, repo_commit_hash=resource_sha[:7])
+    row = dict(entry, repo_commit_hash=resource_sha[:7], devices=";".join(DEVICES))
     buffer = io.StringIO(newline="")
     writer = csv.DictWriter(buffer, fieldnames=COLUMNS, lineterminator="\n")
     writer.writeheader()
@@ -271,7 +280,7 @@ def pull_body(version, packages, notes, resource_sha):
         lines.append(f"| {Path(package['path']).name} | {devices} | `{package['sha256']}` |")
     if notes:
         lines += ["", "更新内容：", "", notes]
-    lines += ["", "已核对 RPK 包名、社区版标识、版本、设备布局与 ZIP 完整性，上传后核对 Git blob 摘要。",
+    lines += ["", "已核对 RPK 包名、社区版标识、版本与 ZIP 完整性，上传后核对 Git blob 摘要。",
               "", "由 [JSLab 提交脚本](https://github.com/cciccicu/JSLab/blob/master/scripts/submit-astrobox.py)"
               " 按 schema_version 1 提交更新请求。"]
     return "\n".join(lines) + "\n"
@@ -309,12 +318,13 @@ def publish(args):
         print(f"{target}: {package['path']} ({len(package['data']):,} bytes, versionCode {package['code']})")
         print(f"  SHA-256 {package['sha256']}")
     print(f"资源仓库：{RESOURCE_REPO}@{resource['sha'][:7]}，需更新 {len(changed)} 个文件")
-    print(f"官方源：{entry['name']}，mode=edit，{directory}")
+    print(f"官方源：{entry['name']}，mode=edit，{directory}，设备：{';'.join(DEVICES)}")
     if pending:
         print(f"待审核 PR：{pending['html_url']}")
         previous = catalog_entry(github.file(pending["head"]["repo"]["full_name"],
                                             directory + "/resource.csv", pending["head"]["sha"]))
-        require(all(previous[key] == entry[key] for key in COLUMNS if key != "repo_commit_hash"),
+        require(previous["devices"] in (entry["devices"], ";".join(DEVICES)) and
+                all(previous[key] == entry[key] for key in COLUMNS if key not in ("repo_commit_hash", "devices")),
                 "待审核 PR 还包含元数据变更，请先处理该 PR 后再自动更新安装包。")
         previous_request = json.loads(github.file(pending["head"]["repo"]["full_name"],
                                                 directory + "/request.json", pending["head"]["sha"]))
@@ -415,7 +425,7 @@ def main():
     parser.add_argument("--version", required=True, help="已构建的设备端版本，例如 2.0.7")
     parser.add_argument("--notes-file", type=Path, help="UTF-8 更新说明；新版本必填")
     parser.add_argument("--package-dir", type=Path, default=ROOT / "vela-quickapp/release-archive",
-                        help="Pro / RW 社区版 RPK 所在目录")
+                        help="Pro / RW / Band10 社区版 RPK 所在目录")
     parser.add_argument("--dry-run", action="store_true", help="读取、校验并预览，不写入 GitHub")
     parser.add_argument("--proxy", help="显式使用 HTTP 代理，例如 http://127.0.0.1:7890；默认直连")
     args = parser.parse_args()

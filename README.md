@@ -41,7 +41,7 @@ JSLab 是面向小米 Vela 穿戴设备的开源 JavaScript 开发环境。你�
 
 ## 开始使用
 
-1. **安装设备端。** 在[下载页](https://ccicc.icu/jslab-cloud/downloads)选择与你的设备相符的安装包，按照[安装指南](docs/guide/installation.md)安装。当前提供小米手环 Pro 与 REDMI Watch 5 两种布局，以及完整版、社区版。
+1. **安装设备端。** 在[下载页](https://ccicc.icu/jslab-cloud/downloads)选择与你的设备相符的安装包，按照[安装指南](docs/guide/installation.md)安装。小米手环 10 标准版和 NFC 版选 Band10，手环 Pro 系列选 Pro，REDMI Watch 系列选 RW。每种布局均可构建完整版和社区版。
 2. **运行第一个脚本。** 从 JS 市场下载作品，或者按照[快速上手](docs/guide/getting-started.md)新建一个计数器。已有代码也可以通过[配套端](docs/guide/sync-guide.md)导入。
 3. **选择自己的工作方式。** 在手腕上直接修改，使用 Android 或 AstroBox 编辑和同步，或在[云空间](https://ccicc.icu/jslab-cloud/workspace)继续创作。社区版支持选择第三方服务器。
 
