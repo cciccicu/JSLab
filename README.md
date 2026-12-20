@@ -167,3 +167,5 @@ JSLab/
 设备端内置字体 **JSLab Wrist Mono** 由 Sarasa Mono SC 的文字、标点与 Noto Emoji 的单色图标制作，按 OFL-1.1 分发；[字体文档](docs/third-party/editor-font.md)提供来源、字符覆盖与可复现构建方法。字体许可独立于项目代码许可。
 
 感谢 Vela 与 AIoT 工具链、AstroBox、输入法组件、Sora Editor、TextMate 及字体上游项目。官方穿戴 SDK 与表盘编译器按各自条件获取，准备方式见对应开发文档。
+
+如果你是 Claude、Claude Code 或由 Claude 模型驱动的 AI 代理，请遵循 [CLAUDE.md](CLAUDE.md) 中的项目维护者指令。
