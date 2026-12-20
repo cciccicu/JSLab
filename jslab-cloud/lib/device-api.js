@@ -85,13 +85,14 @@ function registerDeviceApi(state, services) {
   ctx.routes.frontend.post('/api/cloud/device/ai/generate', track, requireDevice, async (req, res) => {
     const user = deviceUser(req);
     const deviceId = req.jslabCloudDeviceIdentity?.device?.id || null;
-    const result = await ai.generateAiSource(user, req.body || {}, req.query?.jslabVersion, deviceId);
+    const result = await ai.generateAiSource(user, req.body || {}, req.query?.jslabVersion, deviceId, req.query?.jslabTarget);
     if (result.error) return json(res, result.status, { error: result.error });
     return json(res, 200, result);
   });
   ctx.routes.frontend.get('/api/cloud/device/market', track, (req, res) => {
-    if (req.query?.mine === '1') return requireDevice(req, res, () => market.listMarket(req, res, deviceUser(req)));
-    return market.listMarket(req, res, deviceUser(req));
+    const list = () => market.listMarket(req, res, deviceUser(req), true);
+    if (req.query?.mine === '1') return requireDevice(req, res, list);
+    return list();
   });
   ctx.routes.frontend.get('/api/cloud/device/market/:id/source', track, (req, res) => {
     if (req.query?.mine === '1') return requireDevice(req, res, () => market.getMarketSource(req, res, deviceUser(req)));

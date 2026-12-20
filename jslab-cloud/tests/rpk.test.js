@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
+const {PNG}=require('pngjs');
 const vm=require('node:vm');
 const {DatabaseSync}=require('node:sqlite');
 const JSZip=require('../node_modules/jszip');
@@ -15,8 +16,8 @@ const defaults={name:'独立应用',packageName:'com.example.standalone',version
 let keys;
 test.before(async()=>{keys=await generateSigning('作者/中文');});
 function fixture(dependencies={}) {
-  const raw=new DatabaseSync(':memory:'),routes=new Map();
-  const ctx={rootDir:path.resolve(__dirname,'..'),config:{register(){},get(){return null;}},
+  const raw=new DatabaseSync(':memory:'),routes=new Map(),config=new Map();
+  const ctx={rootDir:path.resolve(__dirname,'..'),config:{register(spec){config.set(spec.key,spec.defaultValue);},get(key){return config.get(key);}},
     db:{table:name=>'cloud_'+name,prepare:sql=>raw.prepare(sql),exec:sql=>raw.exec(sql),transaction:fn=>(...args)=>{raw.exec('BEGIN');try{const result=fn(...args);raw.exec('COMMIT');return result;}catch(error){raw.exec('ROLLBACK');throw error;}}},
     users:{current:req=>req.user || null,requireAuth(req,res,next){return req.user ? next() : res.status(401).json({error:'auth_required'});}},
     security:{csrfProtection(req,res,next){return req.body?._csrf==='token' ? next() : res.status(403).json({error:'csrf'});}},
@@ -28,7 +29,7 @@ function fixture(dependencies={}) {
     const res={statusCode:200,headers:{},status(value){this.statusCode=value;return this;},json(body){this.body=body;return this;},setHeader(key,value){this.headers[key]=value;}};
     let i=0; const handlers=routes.get(route); const next=()=>handlers[i++]?.(req,res,next); await next(); return res;
   }
-  return {raw,state,routes,request,balance:()=>raw.prepare('SELECT ai_credit_cents FROM cloud_user_entitlements WHERE user_id=1').get().ai_credit_cents};
+  return {raw,state,routes,request,config,balance:()=>raw.prepare('SELECT ai_credit_cents FROM cloud_user_entitlements WHERE user_id=1').get().ai_credit_cents};
 }
 // Independent cryptographic checks: reconstruct the original ZIP sections, verify
 // both the RSA signature and the block's SHA-256 digest. A renamed ZIP fails.
@@ -182,6 +183,13 @@ test('metadata and upload validation rejects unsafe names, version codes, icons 
   for(const body of [{packageName:'../../escape'},{name:'evil\nname'},{versionCode:1.2},{versionCode:0},{versionCode:2147483648},{versionName:'../secret'},{options:{unknown:true}},{options:{disableConsole:'true'}},{iconBase64:Buffer.from('not PNG').toString('base64')}])assert.throws(()=>validateOptions({...defaults,...body}));
   const corrupt=fs.readFileSync(path.resolve(__dirname,'../../vela-rpk-template/src/common/images/info.png'));corrupt[33]^=1;
   assert.throws(()=>validateOptions({...defaults,iconBase64:corrupt.toString('base64')}),/损坏/);
+  const icon = new PNG({width:256, height:256});
+  crypto.randomFillSync(icon.data);
+  const png = PNG.sync.write(icon);
+  assert.ok(png.length > 32 * 1024);
+  assert.deepEqual(validateOptions({...defaults,iconBase64:png.toString('base64')}).icon,png);
+  const wide = PNG.sync.write(new PNG({width:257,height:1}));
+  assert.throws(()=>validateOptions({...defaults,iconBase64:wide.toString('base64')}),/256px/);
 });
 test('browser-only RPK API enforces login, CSRF, activation and ownership before billing',async()=>{
   const f=fixture();try{
@@ -233,6 +241,40 @@ test('success deducts exactly 10 cents; concurrent retries and restart replays n
     const conflict=await f.request({name:'changed'});assert.equal(conflict.statusCode,409);
     assert.equal(f.raw.prepare('SELECT COUNT(*) AS n FROM cloud_rpk_builds').get().n,1);
   }finally{f.raw.close();}
+});
+test('RPK pricing changes apply to new builds and preserve the price of in-flight builds',async()=>{
+  let release;
+  const gate=new Promise(resolve=>release=resolve);
+  const f=fixture({build:async()=>{await gate;return Buffer.from('RPK');}});
+  try {
+    f.config.set('rpkBuildPriceCents',15);
+    const stale=await f.request({quotedPriceCents:10});
+    assert.equal(stale.statusCode,409);
+    assert.equal(stale.body.error,'rpk_price_changed');
+    assert.equal(f.balance(),20);
+
+    const first=f.request({quotedPriceCents:15});
+    f.config.set('rpkBuildPriceCents',6);
+    release();
+    assert.equal((await first).body.chargedCents,15);
+    assert.equal(f.balance(),5);
+    assert.equal((await f.request({quotedPriceCents:15})).body.chargedCents,0);
+
+    const next={source:'console.log(2);',requestId:'new-build-1234567890'};
+    const buildNext=()=>f.request(next,'1',{id:1},'/api/cloud/rpk/build');
+    const insufficient=await buildNext();
+    assert.equal(insufficient.statusCode,402);
+    assert.match(insufficient.body.message,/¥0\.06/);
+    f.config.set('rpkBuildPriceCents',-1);
+    assert.equal((await buildNext()).body.error,'rpk_price_invalid');
+    f.config.set('rpkBuildPriceCents',0);
+    f.raw.exec('UPDATE cloud_user_entitlements SET ai_credit_cents=0 WHERE user_id=1');
+    const free=await buildNext();
+    assert.equal(free.statusCode,200);
+    assert.equal(free.body.chargedCents,0);
+    assert.equal(f.balance(),0);
+    assert.deepEqual(f.raw.prepare('SELECT charged_cents FROM cloud_rpk_builds ORDER BY rowid').all().map(row=>row.charged_cents),[15,0]);
+  } finally { f.raw.close(); }
 });
 test('failed builds, invalid signing, insufficient balance and concurrent spending leave no failed charges',async()=>{
   const f=fixture({build:async()=>{throw new Error('sensitive detail');}});try{

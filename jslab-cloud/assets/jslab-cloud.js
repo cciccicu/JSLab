@@ -182,14 +182,6 @@
       form.querySelector('[name="supportedDevices"]').focus();
       return;
     }
-    if (publish) {
-      var tags = (data.get('marketTags') || '').split(',').map(function (tag) { return tag.trim(); }).filter(Boolean);
-      if (tags.length > 12 || tags.some(function (tag) { return tag.length > 40; })) {
-        showToast('最多 12 个标签，每个不超过 40 字。', true);
-        form.querySelector('[name="marketTags"]')?.focus();
-        return;
-      }
-    }
     data.set('ajax', '1');
     if (publish && form.dataset.marketId) data.set('marketId', form.dataset.marketId);
     if (confirmed) data.set('confirm', '1');

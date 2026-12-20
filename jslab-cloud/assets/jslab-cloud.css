@@ -1279,7 +1279,7 @@
 .jslab-cloud-page.jslab-download-page .jslab-download-header h1 { margin: 0; color: var(--app-text); font-size: 32px; font-weight: 750; line-height: 1.2; }
 .jslab-cloud-page.jslab-download-page .jslab-download-header p:not(.jslab-public-kicker) { margin: 7px 0 0; color: var(--app-text-muted); font-size: 14px; }
 .jslab-cloud-page .jslab-public-back { flex-shrink: 0; font-size: 13px; font-weight: 650; }
-.jslab-cloud-page .jslab-download-devices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jslab-cloud-page .jslab-download-devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .jslab-cloud-page .jslab-download-device { min-width: 0; padding: 18px; border: 1px solid var(--app-border); border-radius: var(--app-radius-xl); background: var(--app-bg-elevated); }
 .jslab-cloud-page .jslab-download-device > header, .jslab-cloud-page .jslab-download-android-info { display: flex; align-items: center; gap: 11px; min-width: 0; }
 .jslab-cloud-page .jslab-download-device > header { margin-bottom: 16px; }

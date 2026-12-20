@@ -27,7 +27,7 @@ function recoverAiReservations(state) {
 }
 
 function createAiService(state) {
-  const { ctx, entitlements, aiReservations, aiUsage, entitlementFor, hasAiAccess, sourceFromBody, validSource, validJavaScript, consume, log, getPositiveInteger, MAX_SOURCE, MAX_AI_PROMPT_CHARS } = state;
+  const { ctx, entitlements, aiReservations, aiUsage, entitlementFor, hasAiAccess, sourceFromBody, validSource, validJavaScript, consume, log, getPositiveInteger, MAX_SOURCE } = state;
   const getPositiveNumber = (key, fallback, maximum) => {
     const value = Number(ctx.config.get(key));
     if (!Number.isFinite(value) || value <= 0) return fallback;
@@ -115,13 +115,13 @@ function createAiService(state) {
     });
     return settle();
   };
-  const generateAiSource = async (user, body, jslabVersion, deviceId = null) => {
+  const generateAiSource = async (user, body, jslabVersion, deviceId = null, deviceTarget) => {
     if (body?.runtimeContract !== RUNTIME_CONTRACT) return { error: 'runtime_contract_mismatch', status: 409 };
     const mode = body?.mode === 'rewrite' ? 'rewrite' : body?.mode === 'create' ? 'create' : '';
     const prompt = String(body?.prompt || '').trim();
     const source = sourceFromBody(body);
     const name = String(body?.name || '').trim();
-    if (!mode || !prompt || prompt.length > MAX_AI_PROMPT_CHARS || !validScriptName(name, mode === 'rewrite') || (MAX_SOURCE > 0 && Buffer.byteLength(source, 'utf8') > MAX_SOURCE)) {
+    if (!mode || !prompt || !validScriptName(name, mode === 'rewrite') || (MAX_SOURCE > 0 && Buffer.byteLength(source, 'utf8') > MAX_SOURCE)) {
       return { error: 'invalid_ai_request', status: 400 };
     }
     if (!hasAiAccess(user)) return { error: 'activation_required', status: 403 };
@@ -133,7 +133,7 @@ function createAiService(state) {
     if (!consume(`ai:${user.id}`, 6, 60_000)) return { error: 'rate_limited', status: 429 };
     const userRequest = buildAiUserPrompt({ mode, name, prompt, source });
     const aiPromptVersion = resolveAiPromptVersion(jslabVersion);
-    const systemPrompt = buildAiSystemPrompt(aiPromptVersion);
+    const systemPrompt = buildAiSystemPrompt(aiPromptVersion, deviceTarget);
     const prices = getTokenPrices();
     // Include message overhead and the configured maximum output. Prices are
     // fixed for this request even if an administrator updates them mid-flight.

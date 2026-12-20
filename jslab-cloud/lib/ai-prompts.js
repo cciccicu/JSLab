@@ -27,9 +27,29 @@ function promptVersion(version) {
   return version === 1 || version === 2 || version === 3 ? version : LATEST_PROMPT_VERSION;
 }
 
-function buildAiSystemPrompt(version = LATEST_PROMPT_VERSION) {
-  // Only an internally selected snapshot can change the system message.
-  return promptsByVersion[promptVersion(version)];
+const DEVICE_LAYOUTS = {
+  bandpro: { name: '小米手环 Pro', geometry: '屏幕 336×480，根内容宽 324px，左边距 6px，顶栏下起点 y=84px，隐藏顶栏起点 y=12px' },
+  'redmi-watch5': { name: 'REDMI Watch', geometry: '屏幕 432×514，根内容宽 372px，左边距 30px，顶栏下起点 y=112px，隐藏顶栏起点 y=30px' },
+  band10: { name: '小米手环 10', geometry: '屏幕 212×520，根内容宽 196px，左边距 8px，顶栏下起点 y=108px，隐藏顶栏起点 y=80px' }
+};
+
+function buildAiSystemPrompt(version = LATEST_PROMPT_VERSION, target) {
+  const effectiveVersion = promptVersion(version);
+  if (typeof target !== 'string' || !Object.hasOwn(DEVICE_LAYOUTS, target)) return promptsByVersion[effectiveVersion];
+  const { name, geometry } = DEVICE_LAYOUTS[target];
+  return sectionsByVersion[effectiveVersion].map(section => {
+    if (section.startsWith('任务与输出\n')) {
+      const [title, , ...rules] = section.split('\n');
+      return [title, `JSLab 是运行在小米 Vela 穿戴设备上的 JavaScript 脚本运行器。请为当前设备 ${name} 编写完整 JavaScript 脚本。`, ...rules].join('\n');
+    }
+    if (section.startsWith('UI 布局\n')) {
+      const [title, , widthRule, , ...rules] = section.split('\n');
+      return [title, `当前设备为 ${name}。${geometry}。`, widthRule,
+        '优先使用默认满宽、百分比、row 的 flex 和 grid。根据实际内容宽度安排控件，用纵向滚动容纳长内容。不要把屏幕尺寸或顶栏偏移写死。',
+        ...rules].join('\n');
+    }
+    return section.replace('布局兼容 Pro 与 RW 屏幕', '布局适合当前设备');
+  }).join('\n\n');
 }
 
 function buildAiUserPrompt({ mode, name, prompt, source }) {

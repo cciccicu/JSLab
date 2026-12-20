@@ -8,10 +8,12 @@ const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 const DEFAULT_ASTROBOX_RESOURCE_URL = 'https://abox.run/open?source=resv2&id=icu.ccicc.jslab&provider=OfficialV2';
 const DOWNLOAD_SLOTS = Object.freeze([
   { id: 'android', label: 'Android 同步器', filename: 'JSLab-Android-Sync.apk', extension: '.apk' },
-  { id: 'full-pro', label: '小米手环Pro系列', filename: 'JSLab-Full-Pro.rpk', extension: '.rpk', width: 336, edition: 'full' },
-  { id: 'full-rw', label: '红米手表系列', filename: 'JSLab-Full-RW.rpk', extension: '.rpk', width: 432, edition: 'full' },
-  { id: 'community-pro', label: 'Pro 社区版', filename: 'JSLab-Community-Pro.rpk', extension: '.rpk', width: 336, edition: 'community' },
-  { id: 'community-rw', label: 'RW 社区版', filename: 'JSLab-Community-RW.rpk', extension: '.rpk', width: 432, edition: 'community' },
+  { id: 'full-pro', label: '小米手环Pro系列', filename: 'JSLab-Full-Pro.rpk', extension: '.rpk' },
+  { id: 'full-rw', label: '红米手表系列', filename: 'JSLab-Full-RW.rpk', extension: '.rpk' },
+  { id: 'community-pro', label: 'Pro 社区版', filename: 'JSLab-Community-Pro.rpk', extension: '.rpk' },
+  { id: 'community-rw', label: 'RW 社区版', filename: 'JSLab-Community-RW.rpk', extension: '.rpk' },
+  { id: 'full-band10', label: '小米手环 10 完整版', filename: 'JSLab-Full-Band10.rpk', extension: '.rpk' },
+  { id: 'community-band10', label: '小米手环 10 社区版', filename: 'JSLab-Community-Band10.rpk', extension: '.rpk' },
 ]);
 
 function defaultDownloadsDirectory(rootDir) {
@@ -27,7 +29,7 @@ function normalizeAstroboxResourceUrl(value) {
   if (!text) return '';
   let url;
   try { url = new URL(text); } catch (_) { throw downloadError(400, '请输入完整的 AstroBox HTTPS 资源分享链接。'); }
-  if (url.protocol !== 'https:' || url.username || url.password || text.length > 2048) throw downloadError(400, '请输入完整的 AstroBox HTTPS 资源分享链接。');
+  if (url.protocol !== 'https:' || url.username || url.password) throw downloadError(400, '请输入完整的 AstroBox HTTPS 资源分享链接。');
   return url.href;
 }
 
@@ -49,10 +51,7 @@ async function validatePackage(slot, buffer) {
     let value;
     try { value = JSON.parse(await manifest.async('string')); }
     catch (_) { throw downloadError(400, 'RPK 的应用清单无效。'); }
-    const expectedName = slot.edition === 'community' ? 'JSLab社区版' : 'JSLab';
-    if (value.package !== 'icu.ccicc.jslab' || value.name !== expectedName || value.config?.designWidth !== slot.width) {
-      throw downloadError(400, `请选择${slot.label}对应的${slot.edition === 'community' ? '社区版' : 'Full'}安装包，其他版本或设备的包不能替代。`);
-    }
+    if (value?.package !== 'icu.ccicc.jslab') throw downloadError(400, '请选择包名为 icu.ccicc.jslab 的 JSLab 安装包。');
     versionName = value.versionName;
   }
   return typeof versionName === 'string' && /^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$/.test(versionName) ? versionName : '';
@@ -71,19 +70,20 @@ function createReleaseDownloads(ctx) {
     let stat;
     try { stat = fs.lstatSync(filename, { throwIfNoEntry: false }); }
     catch (error) { ctx.logger?.warn({ err: error }, '无法读取安装包下载目录'); return null; }
-    if (!stat?.isFile() || stat.isSymbolicLink() || stat.size === 0) return null;
+    if (!stat?.isFile() || stat.isSymbolicLink() || stat.size === 0 || stat.size > MAX_DOWNLOAD_BYTES) return null;
     const revision = crypto.createHash('sha256').update(`${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`).digest('hex').slice(0, 16);
     let cached = versions.get(slot.id);
     if (!cached || cached.path !== filename || cached.revision !== revision) {
       const value = uploadedVersion !== undefined ? Promise.resolve(uploadedVersion)
         : fs.promises.readFile(filename).then(buffer => validatePackage(slot, buffer)).catch(error => {
-          ctx.logger?.warn({ err: error, slot: slot.id }, '无法读取安装包版本');
-          return '';
+          ctx.logger?.warn({ err: error, slot: slot.id }, '下载目录中的安装包无效');
+          return null;
         });
       cached = { path: filename, revision, value };
       versions.set(slot.id, cached);
     }
     const versionName = await cached.value;
+    if (versionName === null) return null;
     const downloadName = versionName ? `${path.basename(slot.filename, slot.extension)}-${versionName}${slot.extension}` : slot.filename;
     return { ...slot, path: filename, size: stat.size, updatedAt: stat.mtime.toISOString(), versionName, downloadName, revision,
       url: `/jslab-cloud/downloads/${slot.id}` };

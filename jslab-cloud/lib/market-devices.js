@@ -1,6 +1,7 @@
 'use strict';
 
-const DEVICE_IDS = ['pro', 'rw'];
+const MARKET_DEVICE_LABELS = { pro: 'Pro', rw: 'RW', band10: 'Band10' };
+const DEVICE_IDS = Object.keys(MARKET_DEVICE_LABELS);
 function normalizeSupportedDevices(value) {
   if (value == null || value === '' || Array.isArray(value) && value.length === 0) return ['pro'];
   const values = Array.isArray(value) ? value : [value];
@@ -11,7 +12,7 @@ function storedSupportedDevices(value) {
   try { return normalizeSupportedDevices(typeof value === 'string' ? JSON.parse(value) : value); }
   catch (_) { return ['pro']; }
 }
-function deviceLabels(value) { return storedSupportedDevices(value).map(id => id === 'rw' ? 'RW' : 'Pro').join(' / '); }
+function deviceLabels(value) { return storedSupportedDevices(value).map(id => MARKET_DEVICE_LABELS[id]).join(' / '); }
 function migrateMarketDevices(ctx) {
   const table = ctx.db.table('market_scripts');
   ctx.db.transaction(() => {
@@ -20,4 +21,4 @@ function migrateMarketDevices(ctx) {
     if (!columns.some(column => column.name === 'pending_supported_devices')) ctx.db.exec(`ALTER TABLE ${table} ADD COLUMN pending_supported_devices TEXT`);
   })();
 }
-module.exports = { normalizeSupportedDevices, storedSupportedDevices, deviceLabels, migrateMarketDevices };
+module.exports = { MARKET_DEVICE_LABELS, normalizeSupportedDevices, storedSupportedDevices, deviceLabels, migrateMarketDevices };

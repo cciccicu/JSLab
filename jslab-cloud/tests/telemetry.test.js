@@ -107,11 +107,11 @@ test('telemetry records terminal analytics on market API and aggregates internal
     });
     assert.equal(r1.statusCode, 200);
 
-    // Subsequent request with only tid preserves existing model/profile
+    // An anonymous request can update build metadata without resending hardware details.
     const r2 = await invoke(marketGet, {
       ip: '127.0.0.1',
       headers: {},
-      query: { jslabVersion: '2.0.9', tid: '0123456789abcdef' }
+      query: { jslabVersion: '2.0.9', jslabTarget: 'band10', tid: '0123456789abcdef' }
     });
     assert.equal(r2.statusCode, 200);
 
@@ -145,6 +145,7 @@ test('telemetry records terminal analytics on market API and aggregates internal
     const page = await invoke(adminTelemetry, { headers: {}, query: {}, session: { userId: 1 } });
     assert.equal(page.statusCode, 200);
     assert.match(page.body, /Xiaomi Smart Band 9 Pro/);
+    assert.match(page.body, /小米手环 10/);
     assert.match(page.body, /fetch 直连/);
     assert.match(page.body, /Cannot read property length of undefined/);
     assert.match(page.body, /1 \/ 2/);

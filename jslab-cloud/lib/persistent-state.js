@@ -4,11 +4,14 @@ const { defaultDownloadsDirectory, DEFAULT_ASTROBOX_RESOURCE_URL } = require('./
 
 const DEFAULT_AI_MODEL = 'deepseek-ai/DeepSeek-V4-Flash';
 const DEFAULT_MARKET_MODERATION_PROMPT = '审核 JSLab 市场脚本是否包含恶意行为、凭据窃取、破坏性操作或与说明明显不符的行为。正常使用 JSLab API 的脚本应通过审核。';
+const RPK_PRICE_KEY = 'rpkBuildPriceCents';
+const isRpkPriceCents = (value) => Number.isSafeInteger(value) && value >= 0;
 
 // Shared durable setup also runs when an update calls boot without install.
 // Register metadata/defaults without overwriting saved configuration values.
 function ensurePersistentState(ctx) {
-    ctx.config.register({ key: 'downloadsBannerEnabled', displayName: '下载横幅：显示开关', description: '在云空间首页显示 Android 同步器及 Pro / RW 完整版与社区版下载链接；独立下载页不受此开关影响。', valueType: 'boolean', defaultValue: true, hotReload: true });
+    ctx.config.register({ key: RPK_PRICE_KEY, displayName: 'RPK 打包价格（分/次）', description: '每次成功打包扣除的 JSLab 额度。请填写非负整数，填 0 可免费打包。', valueType: 'number', defaultValue: 10, hotReload: true });
+    ctx.config.register({ key: 'downloadsBannerEnabled', displayName: '下载横幅：显示开关', description: '在云空间首页显示 Android 同步器及 Pro、RW、Band10 完整版与社区版下载链接。独立下载页不受此开关影响。', valueType: 'boolean', defaultValue: true, hotReload: true });
     ctx.config.register({ key: 'astroboxResourceUrl', displayName: '下载横幅：AstroBox 资源链接', description: '“从 AstroBox 获取”徽标的目标链接，可在安装包下载页面修改。留空恢复官方源 JSLab 社区版链接。', valueType: 'string', defaultValue: DEFAULT_ASTROBOX_RESOURCE_URL, hotReload: true });
     ctx.config.register({ key: 'downloadsDirectory', displayName: '下载横幅：安装包目录', description: '独立保存正式安装包，可在 JSLab Cloud 管理的“安装包下载”中上传替换。插件更新不会覆盖此目录。', valueType: 'filepath', defaultValue: defaultDownloadsDirectory(ctx.rootDir), hotReload: true });
     ctx.config.register({ key: 'marketModerationMode', displayName: '市场审核方式', description: '人工审核由管理员决定；单 LLM 审核使用下方审核模型直接给出结论。保存后立即生效。', valueType: 'string', defaultValue: 'manual', enumOptions: ['manual', 'llm'], controlType: 'select', hotReload: true });
@@ -165,4 +168,4 @@ function ensurePersistentState(ctx) {
       if (!aiUsageColumns.some(column => column.name === name)) ctx.db.exec(`ALTER TABLE ${t('ai_usage')} ADD COLUMN ${name} ${definition}`);
     }
 }
-module.exports = { ensurePersistentState, DEFAULT_AI_MODEL, DEFAULT_MARKET_MODERATION_PROMPT };
+module.exports = { ensurePersistentState, DEFAULT_AI_MODEL, DEFAULT_MARKET_MODERATION_PROMPT, RPK_PRICE_KEY, isRpkPriceCents };

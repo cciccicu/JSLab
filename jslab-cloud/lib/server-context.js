@@ -7,7 +7,6 @@ const MAX_SOURCE = require('./runtime-contract.json').sourceBytes;
 const DEFAULT_PAIRING_PUBLIC_ORIGIN = 'https://ccicc.icu';
 const INITIAL_AI_CREDIT_CENTS = 200;
 const ACTIVATION_CODE_CREDIT_CENTS = 300;
-const MAX_AI_PROMPT_CHARS = 8000;
 
 function checksum(source) {
   let a = 1;
@@ -68,7 +67,7 @@ function createServerContext(ctx) {
   };
   const getPositiveInteger = (key, fallback, maximum) => {
     const value = Number(ctx.config.get(key));
-    if (!Number.isFinite(value) || value <= 0) return fallback;
+    if (!Number.isFinite(value) || value < 1) return fallback;
     return Math.min(maximum, Math.floor(value));
   };
   return {
@@ -77,7 +76,7 @@ function createServerContext(ctx) {
     deviceUser, requireDevice, entitlementFor, hasCloudAccess, hasAiAccess,
     sourceFromBody, validSource, validJavaScript, consume, getPositiveInteger, checksum,
     MAX_SOURCE, DEFAULT_PAIRING_PUBLIC_ORIGIN, INITIAL_AI_CREDIT_CENTS,
-    ACTIVATION_CODE_CREDIT_CENTS, MAX_AI_PROMPT_CHARS
+    ACTIVATION_CODE_CREDIT_CENTS
   };
 }
 

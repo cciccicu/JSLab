@@ -14,7 +14,7 @@ function registerMarketPages(ctx, options, view) {
   };
   ctx.routes.frontend.get('/workspace/market', (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const query = String(req.query?.q || '').trim().slice(0, 80);
+    const query = String(req.query?.q || '').trim();
     const tab = req.query?.tab === 'mine' && currentUser(req) ? 'mine' : 'market';
     const like = `%${query}%`;
     const user = currentUser(req);

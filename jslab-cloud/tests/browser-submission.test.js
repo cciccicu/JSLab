@@ -207,14 +207,13 @@ test('an invalid success response cannot be displayed as a successful submission
   assert.equal(fixture.submit.disabled, false);
 });
 
-test('browser tag validation matches the handset limits', async () => {
+test('browser submits long tags and more than twelve tags intact', async () => {
   for (const tags of ['x'.repeat(41), Array(13).fill('tag').join(',')]) {
-    const fixture = browser(async () => { throw new Error('must not send'); });
+    const fixture = browser(async () => response(200, { status: 'pending', marketId: 7 }));
     fixture.fields.marketTags = tags;
-    await fixture.send();
-    assert.equal(fixture.requests.length, 0);
-    assert.equal(fixture.form.hidden, false);
-    assert.match(fixture.toasts[0].message, /12.*40/);
+    await fixture.send(); await flush();
+    assert.equal(fixture.requests.length, 1);
+    assert.equal(fixture.requests[0].data.get('marketTags'), tags);
   }
 });
 

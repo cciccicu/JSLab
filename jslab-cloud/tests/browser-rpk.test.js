@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { RPK_ICON } = require('../lib/rpk-builder');
 const source = ['jslab-errors.js','jslab-rpk.js'].map(name => fs.readFileSync(path.join(__dirname,'../assets',name),'utf8')).join('\n');
 
 function fixture(reply) {
@@ -19,9 +20,11 @@ function fixture(reply) {
     return nodes.get(key);
   }
   const form = node('form'); form.elements = {};
+  form.dataset = { rpkPriceCents: '10' };
   for (const name of ['_csrf','name','packageName','versionName','versionCode','author','target','icon','signingZipFile','disableConsole','hideTopBar','source','useSystemFont']) {
     form.elements[name] = Object.assign(node(name), { value: 'test', files: [], checked: false });
   }
+  form.elements.icon.dataset = { maxBytes: String(RPK_ICON.maxBytes) };
   form.querySelectorAll = () => Object.values(form.elements);
   form.reset = () => Object.values(form.elements).forEach(field => { field.files = []; });
   const window = { addEventListener() {}, crypto: require('node:crypto').webcrypto, bootstrap: { Modal: { getOrCreateInstance: () => ({ show() {} }) } } };
@@ -67,6 +70,7 @@ test('RPK icon is read on selection and retries use cached bytes after access ex
   await f.submit(); await f.submit();
   assert.equal(f.requests.length, 2);
   assert.equal(f.requests[0].body.iconBase64, 'AQ==');
+  assert.equal(f.requests[0].body.quotedPriceCents, 10);
   assert.equal(f.requests[1].body.iconBase64, 'AQ==');
   assert.equal(f.requests[0].body.requestId, f.requests[1].body.requestId);
   assert.match(f.status(), /打包成功/);
@@ -119,9 +123,9 @@ test('RPK file read and size failures are Chinese, classified, and never start a
     assert.doesNotMatch(message, /The requested file/);
     await f.submit(); assert.equal(f.requests.length, 0);
     if (name === 'icon') assert.equal(f.status(), message);
-    const oversized = { ...file('oversized.png'), size: 32769 };
+    const oversized = { ...file('oversized.png'), size: RPK_ICON.maxBytes + 1 };
     await f.select('icon', oversized);
-    assert.match(f.status(), /^\[前端\].*超过 32 KiB/); assert.equal(oversized.reads, 0);
+    assert.match(f.status(), new RegExp(`^\\[前端\\].*超过 ${RPK_ICON.maxBytes / 1024} KiB`)); assert.equal(oversized.reads, 0);
   }
 });
 

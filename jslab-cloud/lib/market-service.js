@@ -3,6 +3,21 @@ const { scriptFilename } = require('./script-filename');
 const { normalizeSupportedDevices, storedSupportedDevices } = require('./market-devices');
 const { resolveClientCompatibility } = require('./client-compatibility');
 
+const MARKET_PAGE_LIMIT = 50;
+
+function decodeMarketCursor(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value)) return null;
+  try {
+    const cursor = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (!Array.isArray(cursor) || cursor.length !== 2) return null;
+    const [updatedAt, id] = cursor;
+    return typeof updatedAt === 'string' && updatedAt.length > 0 && updatedAt.length <= 64 &&
+      Number.isSafeInteger(id) && id > 0 ? cursor : null;
+  } catch {
+    return null;
+  }
+}
+
 function createMarketService(state) {
   const { ctx, marketScripts, reviews, reports, json, wantsJson, currentUser, hash, checksum, log, consume, sourceFromBody, validJavaScript, getPositiveInteger, MAX_SOURCE } = state;
   const downloads = ctx.db.table('market_downloads');
@@ -141,21 +156,26 @@ function createMarketService(state) {
     const marketName = String(req.body?.marketName || '').trim().slice(0, 124);
     const marketDescription = String(req.body?.marketDescription || '').trim().slice(0, 1000);
     let supportedDevices;
-    try { supportedDevices = JSON.stringify(normalizeSupportedDevices(req.body?.supportedDevices)); }
-    catch (_) { return json(res, 400, { error: 'invalid_supported_devices', message: '适配设备只能选择 Pro、RW，支持多选。' }); }
+    try { supportedDevices = normalizeSupportedDevices(req.body?.supportedDevices); }
+    catch (_) { return json(res, 400, { error: 'invalid_supported_devices', message: '适配设备可选 Pro、RW 和 Band10，支持多选。' }); }
     if (!marketName) return json(res, 400, { error: 'name_required', message: '请填写市场名称。' });
     if (!marketDescription) return json(res, 400, { error: 'description_required', message: '请填写市场说明。' });
     if (!source || (MAX_SOURCE > 0 && Buffer.byteLength(source, 'utf8') > MAX_SOURCE)) return json(res, 400, { error: 'invalid_script', message: '代码为空或大小不符合要求。' });
     if (!validJavaScript(source)) return json(res, 400, { error: 'invalid_javascript', message: '代码存在 JavaScript 语法错误。' });
-    const marketTags = JSON.stringify((Array.isArray(req.body?.marketTags) ? req.body.marketTags : String(req.body?.marketTags || '').split(',')).map((tag) => String(tag).trim().slice(0, 40)).filter(Boolean).slice(0, 12));
+    const marketTags = JSON.stringify((Array.isArray(req.body?.marketTags) ? req.body.marketTags : String(req.body?.marketTags || '').split(',')).map(tag => String(tag).trim()).filter(Boolean));
     let submittedId;
     if (marketId) {
-      const existing = ctx.db.prepare(`SELECT id,status,owner_user_id FROM ${marketScripts} WHERE id=? AND owner_user_id=?`).get(marketId, user.id);
+      const existing = ctx.db.prepare(`SELECT supported_devices,pending_supported_devices,pending_status FROM ${marketScripts} WHERE id=? AND owner_user_id=?`).get(marketId, user.id);
       if (!existing) return json(res, 404, { error: 'not_found', message: '市场脚本不存在或无权编辑。' });
-      ctx.db.prepare(`UPDATE ${marketScripts} SET pending_name=?,pending_description=?,pending_tags=?,pending_source=?,pending_hash=?,pending_checksum=?,pending_supported_devices=?,pending_status='pending',updated_at=datetime('now') WHERE id=?`).run(marketName, marketDescription, marketTags, source, hash(source), checksum(source), supportedDevices, marketId);
+      const priorDevices = storedSupportedDevices(existing.pending_status ? existing.pending_supported_devices || existing.supported_devices : existing.supported_devices);
+      if (!browserForm && req.body?.supportedDevicesVersion !== 2 && priorDevices.includes('band10') && !supportedDevices.includes('band10')) {
+        // Older editors discard labels they cannot display when resubmitting.
+        supportedDevices.push('band10');
+      }
+      ctx.db.prepare(`UPDATE ${marketScripts} SET pending_name=?,pending_description=?,pending_tags=?,pending_source=?,pending_hash=?,pending_checksum=?,pending_supported_devices=?,pending_status='pending',updated_at=datetime('now') WHERE id=?`).run(marketName, marketDescription, marketTags, source, hash(source), checksum(source), JSON.stringify(supportedDevices), marketId);
       submittedId = marketId;
     } else {
-      const inserted = ctx.db.prepare(`INSERT INTO ${marketScripts} (owner_user_id,name,description,tags,source,hash,checksum,supported_devices,status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(user.id,marketName,marketDescription,marketTags,source,hash(source),checksum(source),supportedDevices);
+      const inserted = ctx.db.prepare(`INSERT INTO ${marketScripts} (owner_user_id,name,description,tags,source,hash,checksum,supported_devices,status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).run(user.id,marketName,marketDescription,marketTags,source,hash(source),checksum(source),JSON.stringify(supportedDevices));
       submittedId = inserted.lastInsertRowid;
     }
     log(user.id, 'market.submit', String(submittedId));
@@ -177,14 +197,34 @@ function createMarketService(state) {
     return json(res, 200, { ...state, marketId: submittedId,
       review: state.review || (review && { decision: review.decision, reason: review.reason }), message: '市场脚本已提交审核。' });
   };
-  const listMarket = (req, res, userOverride) => {
-    const query = `%${String(req.query?.q || '').slice(0, 80)}%`;
+  const listMarket = (req, res, userOverride, allowPaging = false) => {
+    const query = `%${String(req.query?.q || '').trim()}%`;
     const mine = req.query?.mine === '1';
     if (mine && !userOverride) return json(res, 401, { error: 'device_auth_required' });
     res.setHeader('Cache-Control', 'no-store');
+    const limitValue = allowPaging ? req.query?.limit : undefined;
+    const cursorValue = allowPaging ? req.query?.cursor : undefined;
+    const paginated = limitValue !== undefined || cursorValue !== undefined;
+    const legacyDeviceRequest = allowPaging && !paginated;
+    const limit = limitValue === undefined ? MARKET_PAGE_LIMIT : Number(limitValue);
+    const cursor = cursorValue === undefined ? null : decodeMarketCursor(cursorValue);
+    if ((limitValue !== undefined && typeof limitValue !== 'string') ||
+      !Number.isInteger(limit) || limit < 1 || limit > MARKET_PAGE_LIMIT ||
+      (cursorValue !== undefined && !cursor)) {
+      return json(res, 400, { error: 'invalid_market_pagination', message: '市场分页参数无效。' });
+    }
+    const order = mine || paginated ? 'updated_at DESC,id DESC' : 'updated_at DESC';
+    const window = `${cursor ? ' AND (updated_at,id) < (?,?)' : ''} ORDER BY ${order}${legacyDeviceRequest ? '' : ' LIMIT ?'}`;
+    const bounds = legacyDeviceRequest ? [] : [...(cursor || []), limit + (paginated ? 1 : 0)];
     const rows = mine
-      ? ctx.db.prepare(`SELECT id,owner_user_id,name,description,tags,hash,status,pending_name,pending_description,pending_tags,pending_hash,supported_devices,pending_supported_devices,pending_status,updated_at FROM ${marketScripts} WHERE owner_user_id=? AND (status!='draft' OR pending_status IS NOT NULL) AND (COALESCE(pending_name,name) LIKE ? OR COALESCE(pending_description,description) LIKE ? OR COALESCE(pending_tags,tags) LIKE ?) ORDER BY updated_at DESC,id DESC LIMIT 50`).all(userOverride.id, query, query, query)
-      : ctx.db.prepare(`SELECT id,owner_user_id,name,description,tags,status,pending_name,pending_description,pending_tags,supported_devices,pending_supported_devices,pending_status,updated_at FROM ${marketScripts} WHERE status='published' AND (name LIKE ? OR description LIKE ? OR tags LIKE ?) ORDER BY updated_at DESC LIMIT 50`).all(query, query, query);
+      ? ctx.db.prepare(`SELECT id,owner_user_id,name,description,tags,hash,status,pending_name,pending_description,pending_tags,pending_hash,supported_devices,pending_supported_devices,pending_status,updated_at FROM ${marketScripts} WHERE owner_user_id=? AND (status!='draft' OR pending_status IS NOT NULL) AND (COALESCE(pending_name,name) LIKE ? OR COALESCE(pending_description,description) LIKE ? OR COALESCE(pending_tags,tags) LIKE ?)${window}`).all(userOverride.id, query, query, query, ...bounds)
+      : ctx.db.prepare(`SELECT id,owner_user_id,name,description,tags,status,pending_name,pending_description,pending_tags,supported_devices,pending_supported_devices,pending_status,updated_at FROM ${marketScripts} WHERE status='published' AND (name LIKE ? OR description LIKE ? OR tags LIKE ?)${window}`).all(query, query, query, ...bounds);
+    let nextCursor = null;
+    if (paginated && rows.length > limit) {
+      rows.pop();
+      const last = rows.at(-1);
+      nextCursor = Buffer.from(JSON.stringify([last.updated_at, last.id])).toString('base64url');
+    }
     const scripts = rows.map((row) => {
       const author = ctx.users.get(row.owner_user_id);
       const pending = mine && (row.pending_status === 'pending' || row.pending_status === 'rejected');
@@ -197,7 +237,7 @@ function createMarketService(state) {
         supportedDevices: storedSupportedDevices(pending ? row.pending_supported_devices || row.supported_devices : row.supported_devices),
         authorName: author?.display_name || author?.username || `用户 ${row.owner_user_id}` };
     });
-    return json(res, 200, { scripts });
+    return json(res, 200, paginated ? { scripts, nextCursor } : { scripts });
   };
   const getMarketSource = (req, res, userOverride) => {
     const mine = req.query?.mine === '1';

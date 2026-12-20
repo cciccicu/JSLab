@@ -2,6 +2,7 @@
 
 const { escapeHtml: esc } = require('./render.cjs');
 const { localReturnTo } = require('./accounts.cjs');
+const { RPK_PRICE_KEY, isRpkPriceCents } = require('../lib/persistent-state');
 
 function registerHostPages(app, ctx, accounts, options) {
   const { requireAuth, requireAdmin, current } = ctx.users;
@@ -87,7 +88,10 @@ function registerHostPages(app, ctx, accounts, options) {
       else if (isSecret(key)) input = `${label}<input class="form-control" type="password" id="${id}" name="${key}" autocomplete="new-password" placeholder="${value ? '已保存；留空保持原值' : '尚未设置'}"><div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="clear-${key}" name="clear_${key}" value="true"><label class="form-check-label small" for="clear-${key}">清除已保存的密钥</label></div>`;
       else if (spec.enumOptions) input = `${label}<select class="form-select" id="${id}" name="${key}">${spec.enumOptions.map((entry) => `<option value="${esc(entry)}"${entry === value ? ' selected' : ''}>${esc(key === 'marketModerationMode' ? { manual: '人工审核', llm: 'AI 自动审核' }[entry] : entry)}</option>`).join('')}</select>`;
       else if (spec.controlType === 'textarea') input = `${label}<textarea class="form-control" id="${id}" name="${key}" rows="5">${esc(value)}</textarea>`;
-      else input = `${label}<input class="form-control" type="${spec.valueType === 'number' ? 'number' : 'text'}"${spec.valueType === 'number' ? ' step="any"' : ''} id="${id}" name="${key}" value="${esc(value)}"${key === 'pairingPublicOrigin' && options.publicOrigin ? ' disabled' : ''}>`;
+      else {
+        const numberAttrs = key === RPK_PRICE_KEY ? ' min="0" step="1" required' : spec.valueType === 'number' ? ' step="any"' : '';
+        input = `${label}<input class="form-control" type="${spec.valueType === 'number' ? 'number' : 'text'}"${numberAttrs} id="${id}" name="${key}" value="${esc(value)}"${key === 'pairingPublicOrigin' && options.publicOrigin ? ' disabled' : ''}>`;
+      }
       const group = key.startsWith('ai') ? '代码生成' : key.startsWith('llm') || key === 'marketModerationMode' ? '市场审核' : '站点与下载';
       groups.get(group).push(`<div class="mb-4">${input}<div class="form-text">${esc(spec.description)}</div></div>`);
     }
@@ -107,6 +111,7 @@ function registerHostPages(app, ctx, accounts, options) {
         value = value.trim() === '' ? NaN : Number(value);
         if (!Number.isFinite(value)) return res.status(400).send(`请输入有效数值：${spec.displayName}`);
       }
+      if (key === RPK_PRICE_KEY && !isRpkPriceCents(value)) return res.status(400).send('RPK 打包价格须填写非负整数（分）。');
       if (spec.enumOptions && !spec.enumOptions.includes(value)) return res.status(400).send(`配置值无效：${spec.displayName}`);
       updates.push([key, value]);
     }

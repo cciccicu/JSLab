@@ -2,6 +2,7 @@
   'use strict';
   var form=document.querySelector('[data-cloud-rpk-form]');
   if (!form) return;
+  var quotedPriceCents=form.dataset.rpkPriceCents;
   var errors=window.JSLabErrors, cachedIcon=null, iconError=null;
   var signing=null, signingUrl=null, rpkUrl=null, rpkFilename='', busy=false, lastBody='', requestId='';
   var scriptId='', scriptName='', loadedSource='';
@@ -107,7 +108,7 @@
     if (!file) return;
     setBusy(true); status.className='mt-3'; status.textContent='正在读取图标…';
     try {
-      cachedIcon={file:file,base64:await errors.readFile(file,32768,'图标')};
+      cachedIcon={file:file,base64:await errors.readFile(file,Number(form.elements.icon.dataset.maxBytes),'图标')};
       status.textContent='图标已读取。';
     } catch(error){ iconError=error; status.textContent=errors.format(error); status.className='mt-3 text-danger'; }
     finally {setBusy(false);}
@@ -137,13 +138,14 @@
       var serialized=JSON.stringify(Object.assign({},body,{signing:signing ? {certificate:signing.certificate} : null}));
       if (serialized!==lastBody) { requestId=makeRequestId(); lastBody=serialized; }
       body.requestId=requestId;
+      if (quotedPriceCents!==undefined) body.quotedPriceCents=Number(quotedPriceCents);
       // Progress follows completed work, rather than a timer or simulated delay.
       stage(2,'资源已准备，服务器正在打包并签名…');
       var result=await post(endpoint,body);
       if (typeof result.rpkBase64!=='string' || typeof result.filename!=='string') throw errors.api('打包响应中缺少 RPK 文件数据。');
       stage(3,'打包及签名已完成，正在准备下载…');
       rpkUrl=URL.createObjectURL(blob(result.rpkBase64,'application/octet-stream')); rpkFilename=result.filename;
-      status.textContent='打包成功，'+(result.chargedCents ? '已扣除 ¥'+(result.chargedCents/100).toFixed(2) : '未重复扣费')+'，JSLab 额度剩余 ¥'+(result.remainingCreditCents/100).toFixed(2)+'。'+(signingUrl ? '请同时下载签名 ZIP。' : '');
+      status.textContent='打包成功，'+(result.chargedCents ? '已扣除 ¥'+(result.chargedCents/100).toFixed(2) : '未扣费')+'，JSLab 额度剩余 ¥'+(result.remainingCreditCents/100).toFixed(2)+'。'+(signingUrl ? '请同时下载签名 ZIP。' : '');
       document.querySelectorAll('[data-jslab-credit]').forEach(function(element){element.textContent='¥'+(result.remainingCreditCents/100).toFixed(2);});
       status.className='mt-3 text-success';
       stage(4,'RPK 已生成，点击“下载”保存。');

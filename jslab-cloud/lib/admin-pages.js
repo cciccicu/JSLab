@@ -213,7 +213,7 @@ function registerAdminPages(state, services) {
     const summary = telemetry.getAdminSummary();
     const token = escapeHtml(ctx.security.csrfToken(req));
     const editionLabels = { full: '完整版', community: '社区版' };
-    const targetLabels = { pro: '小米手环 Pro', rw: 'REDMI Watch' };
+    const targetLabels = { pro: '小米手环 Pro', rw: 'REDMI Watch', band10: '小米手环 10' };
     const transportLabels = { fetch: 'fetch 直连', interconnect: 'JSLabSync 代理' };
 
     const dailyRows = summary.dailyTrend.length

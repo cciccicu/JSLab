@@ -1,9 +1,16 @@
-function rpkForm(req,user,view) {
+const { RPK_ICON } = require('./rpk-builder');
+const { isRpkPriceCents } = require('./persistent-state');
+
+function rpkForm(req,user,view,priceCents) {
   const {csrf,escAttr}=view;
+  const validPrice=isRpkPriceCents(priceCents);
+  const price=(priceCents/100).toFixed(2);
+  const priceNote=!validPrice ? 'RPK 打包价格配置有误，请联系管理员。' : priceCents===0
+    ? '生成独立 Vela 快应用，本次打包免费。' : `生成独立 Vela 快应用，每次成功打包扣除 ¥${price} JSLab 额度。`;
   const field=(name,label,value='',extra='')=>`<div class="col-md-6"><label class="form-label" for="rpk-${name}">${label}</label><input class="form-control" id="rpk-${name}" name="${name}" value="${escAttr(value)}" ${extra}></div>`;
-  return `<form data-cloud-rpk-form>
+  return `<form data-cloud-rpk-form${validPrice ? ` data-rpk-price-cents="${priceCents}"` : ''}>
     <input type="hidden" name="_csrf" value="${csrf(req)}">
-    <p class="text-body-secondary">生成独立 Vela 快应用，每次成功打包扣除 ¥0.10 JSLab 额度。</p>
+    <p class="text-body-secondary">${priceNote}</p>
     <div class="mb-3">
       <label class="form-label" for="rpk-source">脚本源码</label>
       <textarea id="rpk-source" class="form-control font-monospace" name="source" rows="8" spellcheck="false" required></textarea>
@@ -15,7 +22,7 @@ function rpkForm(req,user,view) {
       ${field('versionName','版本号','1.0.0','maxlength="32" required')}
       ${field('versionCode','versionCode','1','type="number" min="1" max="2147483647" step="1" required')}
       ${field('author','作者',user.display_name || user.username,'maxlength="80" required')}
-      <div class="col-md-6"><label class="form-label" for="rpk-icon">图标（可选）</label><input id="rpk-icon" class="form-control" type="file" name="icon" accept="image/png"><div class="form-text">PNG，最大 32 KiB、512×512；留空使用 JSLab 脚本生成图标。</div></div>
+      <div class="col-md-6"><label class="form-label" for="rpk-icon">图标（可选）</label><input id="rpk-icon" class="form-control" type="file" name="icon" accept="image/png" data-max-bytes="${RPK_ICON.maxBytes}"><div class="form-text">PNG，最大 ${RPK_ICON.maxBytes / 1024} KiB、${RPK_ICON.maxEdge}×${RPK_ICON.maxEdge} 像素。留空使用默认图标。</div></div>
     </div>
     <fieldset class="mt-3"><legend class="h6">打包选项</legend>
       <div class="form-check"><input class="form-check-input" id="rpk-console" name="disableConsole" type="checkbox"><label class="form-check-label" for="rpk-console">禁用 console 日志输出</label></div>
@@ -32,7 +39,7 @@ function rpkForm(req,user,view) {
     </fieldset>
     <div class="mt-3 d-none" data-rpk-progress><div class="progress" role="progressbar" aria-label="打包步骤" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"><div class="progress-bar" data-rpk-progress-bar style="width:0%"></div></div><p class="small text-body-secondary mt-2 mb-0" data-rpk-progress-label aria-live="polite"></p></div>
     <p class="mt-3" data-rpk-status role="status" aria-live="polite"></p>
-    <div class="plugin-actions"><button class="btn btn-outline-primary" type="submit">打包 · ¥0.10</button><button class="btn btn-outline-secondary" type="button" data-rpk-download disabled>下载</button></div>
+    <div class="plugin-actions"><button class="btn btn-outline-primary" type="submit">${validPrice ? `打包 · ¥${price}` : '打包'}</button><button class="btn btn-outline-secondary" type="button" data-rpk-download disabled>下载</button></div>
   </form>`;
 }
 module.exports={rpkForm};

@@ -46,9 +46,9 @@ function fixture(t) {
   }
   return { root, values, routes, ctx, downloads, invoke, request };
 }
-async function rpk(width = 336, name = 'JSLab', versionName = '2.0.5') {
+async function rpk(width = 336, name = 'JSLab', versionName = '2.0.5', packageName = 'icu.ccicc.jslab') {
   const zip = new JSZip();
-  zip.file('manifest.json', JSON.stringify({ package: 'icu.ccicc.jslab', name, versionName, config: { designWidth: width } }));
+  zip.file('manifest.json', JSON.stringify({ package: packageName, name, versionName, config: { designWidth: width } }));
   zip.file('app.jsc', 'test data');
   return zip.generateAsync({ type: 'nodebuffer' });
 }
@@ -86,10 +86,8 @@ test('admin upload replaces complete packages and a failure keeps the old bytes 
   const saved = await f.invoke('admin POST /downloads/:slot/upload', f.request(first));
   assert.equal(saved.code, 200); assert.equal(saved.body.ok, true);
   const before = f.downloads.revision(await f.downloads.list());
-  const wrongDevice = await f.invoke('admin POST /downloads/:slot/upload', f.request(await rpk(432)));
-  assert.equal(wrongDevice.code, 400);
-  const community = await f.invoke('admin POST /downloads/:slot/upload', f.request(await rpk(336, 'JSLab社区版')));
-  assert.equal(community.code, 400);
+  const otherApp = await f.invoke('admin POST /downloads/:slot/upload', f.request(await rpk(336, 'JSLab', '2.0.5', 'com.example.other')));
+  assert.equal(otherApp.code, 400);
   const invalid = await f.invoke('admin POST /downloads/:slot/upload', f.request(Buffer.from('not a package')));
   assert.equal(invalid.code, 400);
   assert.deepEqual(fs.readFileSync(path.join(f.root, DOWNLOAD_SLOTS[1].filename)), first);
@@ -160,7 +158,12 @@ test('the actual Android and all four latest quick-app releases pass upload vali
 
 test('the independent download page is public and remains visible when the banner is disabled', async t => {
   const f = fixture(t);
-  for (const slot of DOWNLOAD_SLOTS) fs.writeFileSync(path.join(f.root, slot.filename), Buffer.from('available'));
+  const apk = new JSZip();
+  apk.file('AndroidManifest.xml', 'icu.ccicc.jslab');
+  apk.file('classes.dex', 'test data');
+  const apkBytes = await apk.generateAsync({ type: 'nodebuffer' });
+  const rpkBytes = await rpk();
+  for (const slot of DOWNLOAD_SLOTS) fs.writeFileSync(path.join(f.root, slot.filename), slot.extension === '.apk' ? apkBytes : rpkBytes);
   f.values.downloadsBannerEnabled = false;
   const response = await f.invoke('frontend GET /downloads', { headers: {} });
   assert.equal(response.code, 200);
@@ -171,20 +174,23 @@ test('the independent download page is public and remains visible when the banne
   assert.match(response.body, /社区版/);
   assert.match(response.body, /小米手环 Pro/);
   assert.match(response.body, /红米手表/);
+  assert.match(response.body, /小米手环 10/);
   assert.doesNotMatch(response.body, /data-jslab-download-dismiss/);
   const admin = await f.invoke('admin GET /downloads', { user: { role: 'admin' } });
   assert.match(admin.body, /community-pro\/upload/);
   assert.match(admin.body, /community-rw\/upload/);
 });
 
-test('community uploads enforce edition and device and retain the prior file on invalid replacement', async t => {
+test('Band 10 slots use the chosen slot and allow different display names or dimensions', async t => {
   const f = fixture(t);
-  const initial = await rpk(336, 'JSLab社区版');
-  assert.equal((await f.invoke('admin POST /downloads/:slot/upload', f.request(initial, 'community.rpk', 'community-pro'))).code, 200);
-  for (const invalid of [await rpk(336), await rpk(432, 'JSLab社区版')]) {
-    assert.equal((await f.invoke('admin POST /downloads/:slot/upload', f.request(invalid, 'wrong.rpk', 'community-pro'))).code, 400);
-    assert.deepEqual(fs.readFileSync(path.join(f.root, 'JSLab-Community-Pro.rpk')), initial);
-  }
+  const initial = await rpk(212, 'JSLab社区版');
+  assert.equal((await f.invoke('admin POST /downloads/:slot/upload', f.request(initial, 'community.rpk', 'community-band10'))).code, 200);
+  assert.deepEqual(fs.readFileSync(path.join(f.root, 'JSLab-Community-Band10.rpk')), initial);
+  const renamed = await rpk(215, 'JSLab 10');
+  assert.equal((await f.invoke('admin POST /downloads/:slot/upload', f.request(renamed, 'band10.rpk', 'full-band10'))).code, 200);
+  assert.deepEqual(fs.readFileSync(path.join(f.root, 'JSLab-Full-Band10.rpk')), renamed);
+  fs.writeFileSync(path.join(f.root, 'JSLab-Full-Pro.rpk'), Buffer.from('invalid'));
+  assert.equal((await f.invoke('frontend GET /downloads/:slot', { params: { slot: 'full-pro' } })).code, 404);
 });
 
 test('browser dismissal persists for one release and a replacement makes the banner visible again', () => {

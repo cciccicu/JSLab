@@ -316,8 +316,8 @@ test('review upgrade: boot without install preserves legacy data and configurati
 });
 
 
-async function pairDevice(fixture) {
-  const start = await invoke(fixture.frontend.registry.get('POST /api/cloud/device/pairing/start'), { body: { name: 'Band Pro' }, query: {}, params: {}, headers: { host: '192.168.3.17:3000' } });
+async function pairDevice(fixture, name = 'JSLab device') {
+  const start = await invoke(fixture.frontend.registry.get('POST /api/cloud/device/pairing/start'), { body: { name }, query: {}, params: {}, headers: { host: '192.168.3.17:3000' } });
   await invoke(fixture.frontend.registry.get('POST /pair/claim'), { user: fixture.user, body: { code: start.body.code }, query: {}, params: {}, headers: {} });
   const exchange = await invoke(fixture.frontend.registry.get('POST /api/cloud/device/exchange'), { body: { code: start.body.code }, query: {}, params: {}, headers: {} });
   return exchange.body.token;
@@ -370,6 +370,49 @@ test('configured device AI request generates source and settles credit', async (
       globalThis.fetch = previousFetch;
       fixture.raw.close();
     }
+  }
+});
+
+test('device AI uses only the build target for layout even when hardware differs', async () => {
+  const fixture = context();
+  const previousFetch = globalThis.fetch;
+  try {
+    plugin.boot(fixture.ctx);
+    enableCloud(fixture);
+    fixture.values.aiApiUrl = 'https://provider.example/v1/chat/completions';
+    fixture.values.aiApiKey = 'test-key';
+    const token = await pairDevice(fixture, 'Xiaomi M2458B1');
+    const headers = { authorization: `Bearer ${token}` };
+    const tid = '0123456789abcdef';
+    const entitlements = await invoke(fixture.frontend.registry.get('GET /api/cloud/device/entitlements'), {
+      headers, params: {}, query: { tid, tModel: 'M2459B1' }
+    });
+    assert.equal(entitlements.statusCode, 200);
+    const prompts = [];
+    globalThis.fetch = async (_url, options) => {
+      prompts.push(JSON.parse(options.body).messages[0].content);
+      return { ok: true, async json() {
+        return { choices: [{ message: { content: 'console.log(1)' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } };
+      } };
+    };
+    const generate = query => invoke(fixture.frontend.registry.get('POST /api/cloud/device/ai/generate'), {
+      headers, params: {}, query,
+      body: { runtimeContract: RUNTIME_CONTRACT, mode: 'create', name: 'layout.js', prompt: '布局测试' }
+    });
+    assert.equal((await generate({ jslabVersion: '2.0.8', jslabTarget: 'band10', tModel: 'M2558B1' })).body.aiPromptVersion, 3);
+    assert.equal((await generate({ tid, jslabVersion: '2.1.0', jslabTarget: 'redmi-watch5' })).body.aiPromptVersion, 4);
+    assert.equal((await generate({ jslabTarget: 'bandpro', tScreen: '212x520' })).body.aiPromptVersion, 1);
+    assert.equal((await generate({ tid, tModel: 'M2458B1' })).statusCode, 200);
+    assert.equal((await generate({ jslabVersion: '2.1.0', jslabTarget: 'unrecognized' })).statusCode, 200);
+    assert.match(prompts[0], /根内容宽 196px/);
+    assert.doesNotMatch(prompts[0], /必须兼容两种设备|M2459B1|onTouchStart/);
+    assert.match(prompts[1], /根内容宽 372px/);
+    assert.match(prompts[2], /根内容宽 324px/);
+    assert.equal(prompts[3], buildAiSystemPrompt(1));
+    assert.equal(prompts[4], buildAiSystemPrompt(4));
+  } finally {
+    globalThis.fetch = previousFetch;
+    fixture.raw.close();
   }
 });
 
@@ -525,17 +568,22 @@ test('old device submissions default to Pro and device metadata stays pending un
     await reviewMarket(fixture, id, 'published');
     const read = mine => invoke(fixture.frontend.registry.get('GET /api/cloud/device/market/:id/source'), {params:{id}, query:mine?{mine:'1'}:{}, headers});
     assert.deepEqual((await read(false)).body.script.supportedDevices, ['pro']);
-    assert.equal((await submit({marketId:id,supportedDevices:['rw','pro','rw']})).statusCode,200);
+    assert.equal((await submit({marketId:id,supportedDevices:['rw','pro','rw','band10']})).statusCode,200);
     assert.deepEqual((await read(false)).body.script.supportedDevices, ['pro']);
-    assert.deepEqual((await read(true)).body.script.supportedDevices, ['pro','rw']);
+    assert.deepEqual((await read(true)).body.script.supportedDevices, ['pro','rw','band10']);
     const managed = await invoke(fixture.frontend.registry.get('GET /api/cloud/market/:id/manage'), {user:fixture.user,params:{id},query:{},headers:{}});
-    assert.deepEqual(managed.body.script.supportedDevices,['pro','rw']);
+    assert.deepEqual(managed.body.script.supportedDevices,['pro','rw','band10']);
     await reviewMarket(fixture,id,'published');
-    assert.deepEqual((await read(false)).body.script.supportedDevices, ['pro','rw']);
-    const publicPage = await invoke(fixture.frontend.registry.get('GET /workspace/market'), {query:{},params:{},headers:{}});
-    assert.match(publicPage.body,/适配设备：Pro \/ RW/);
+    assert.deepEqual((await read(false)).body.script.supportedDevices, ['pro','rw','band10']);
+    const publicPage = await invoke(fixture.frontend.registry.get('GET /workspace/market'), {user:fixture.user,query:{},params:{},headers:{}});
+    assert.match(publicPage.body,/适配设备：Pro \/ RW \/ Band10/);
+    assert.match(publicPage.body,/name="supportedDevices" value="band10"/);
     const listed = await invoke(fixture.frontend.registry.get('GET /api/cloud/device/market'), {query:{},params:{},headers:{}});
-    assert.deepEqual(listed.body.scripts[0].supportedDevices,['pro','rw']);
+    assert.deepEqual(listed.body.scripts[0].supportedDevices,['pro','rw','band10']);
+    assert.equal((await submit({marketId:id,supportedDevices:['rw']})).statusCode,200);
+    assert.deepEqual((await read(true)).body.script.supportedDevices, ['rw','band10']);
+    assert.equal((await submit({marketId:id,supportedDevices:['rw'],supportedDevicesVersion:2})).statusCode,200);
+    assert.deepEqual((await read(true)).body.script.supportedDevices, ['rw']);
     assert.equal((await submit({supportedDevices:['unknown']})).statusCode,400);
     const empty = await submit({supportedDevices:[]}); assert.equal(empty.statusCode,200);
     assert.equal(fixture.raw.prepare('SELECT supported_devices FROM cloud_market_scripts WHERE id=?').get(empty.body.marketId).supported_devices,'["pro"]');
@@ -565,7 +613,10 @@ test('the public JSLab homepage links to the workspace, downloads, and acquisiti
   const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'jslab-home-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   fixture.values.downloadsDirectory = directory;
-  fs.writeFileSync(path.join(directory, 'JSLab-Android-Sync.apk'), 'test package');
+  const apk = new (require('jszip'))();
+  apk.file('AndroidManifest.xml', 'icu.ccicc.jslab');
+  apk.file('classes.dex', 'test data');
+  fs.writeFileSync(path.join(directory, 'JSLab-Android-Sync.apk'), await apk.generateAsync({ type: 'nodebuffer' }));
   try {
     plugin.boot(fixture.ctx);
     const page = await invoke(fixture.frontend.registry.get('GET /'), { user: null, headers: {}, query: {} });
@@ -1445,21 +1496,24 @@ test('large sources round-trip through existing browser/device cloud and market 
   } finally { fixture.raw.close(); }
 });
 
-test('AI rewrite accepts and returns source beyond the former 48 KiB cap', async () => {
+test('AI rewrite forwards prompts and source beyond the former length caps', async () => {
   const fixture = context(); const previousFetch = globalThis.fetch;
   const source = "console.log('大脚本');\n//" + '中文'.repeat(12 * 1024);
+  const prompt = '保留原有功能'.repeat(1500);
   try {
     plugin.boot(fixture.ctx); enableCloud(fixture);
     fixture.values.aiApiUrl = 'https://provider.example/v1/chat/completions';
     fixture.values.aiApiKey = 'test-key';
     globalThis.fetch = async (_url, options) => {
-      assert.ok(JSON.parse(options.body).messages[1].content.includes(source));
+      const request = JSON.parse(options.body).messages[1].content;
+      assert.ok(request.includes(source));
+      assert.ok(request.includes(prompt));
       return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: source } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) };
     };
     const token = await pairDevice(fixture);
     const result = await invoke(fixture.frontend.registry.get('POST /api/cloud/device/ai/generate'), {
       headers: { authorization: 'Bearer ' + token }, params: {}, query: {},
-      body: { runtimeContract: RUNTIME_CONTRACT, mode: 'rewrite', name: 'large.js', prompt: '保留原有功能', source }
+      body: { runtimeContract: RUNTIME_CONTRACT, mode: 'rewrite', name: 'large.js', prompt, source }
     });
     assert.equal(result.statusCode, 200); assert.equal(result.body.code, source);
   } finally { globalThis.fetch = previousFetch; fixture.raw.close(); }

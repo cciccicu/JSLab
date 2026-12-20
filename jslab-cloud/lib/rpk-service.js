@@ -1,7 +1,7 @@
 'use strict';
 const {createRpkBuilder,validateOptions,validateSigning,generateSigning,importSigningZip,digest}=require('./rpk-builder');
 const defaultSigning=require('./rpk-default-signing');
-const PRICE_CENTS=10;
+const {RPK_PRICE_KEY,isRpkPriceCents}=require('./persistent-state');
 function registerRpkApi(state, dependencies={}) {
   const {ctx,scripts,entitlements,json,currentUser,entitlementFor,consume,validSource,validJavaScript}=state;
   const builds=ctx.db.table('rpk_builds');
@@ -60,7 +60,12 @@ function registerRpkApi(state, dependencies={}) {
       const result=await existing.promise;
       return json(res,result.status,result.body);
     }
-    if (!saved && entitlementFor(user.id).ai_credit_cents<PRICE_CENTS) return json(res,402,{error:'jslab_credit_insufficient',message:'JSLab 额度不足，本次打包需要 ¥0.10。'});
+    const priceCents=saved ? 0 : ctx.config.get(RPK_PRICE_KEY);
+    if (!isRpkPriceCents(priceCents)) return json(res,503,{error:'rpk_price_invalid'});
+    if (!saved && req.body.quotedPriceCents!==undefined && req.body.quotedPriceCents!==priceCents) {
+      return json(res,409,{error:'rpk_price_changed'});
+    }
+    if (!saved && entitlementFor(user.id).ai_credit_cents<priceCents) return json(res,402,{error:'jslab_credit_insufficient',message:`JSLab 额度不足，本次打包需要 ¥${(priceCents/100).toFixed(2)}。`});
     // 限制并发和请求频率，防止服务器过载。
     if (!consume('rpk-build:'+user.id,5,60000) || active>=2) return json(res,429,{error:'rate_limited'});
     active++;
@@ -70,14 +75,14 @@ function registerRpkApi(state, dependencies={}) {
         const settlement=ctx.db.transaction(()=>{
           const previous=ctx.db.prepare(`SELECT request_hash FROM ${builds} WHERE user_id=? AND request_id=?`).get(user.id,requestId);
           if (previous) return previous.request_hash===requestHash ? 'replay' : 'conflict';
-          const debited=ctx.db.prepare(`UPDATE ${entitlements} SET ai_credit_cents=ai_credit_cents-?,updated_at=datetime('now') WHERE user_id=? AND cloud_enabled=1 AND ai_credit_cents>=?`).run(PRICE_CENTS,user.id,PRICE_CENTS);
+          const debited=ctx.db.prepare(`UPDATE ${entitlements} SET ai_credit_cents=ai_credit_cents-?,updated_at=datetime('now') WHERE user_id=? AND cloud_enabled=1 AND ai_credit_cents>=?`).run(priceCents,user.id,priceCents);
           if (!debited.changes) return 'insufficient';
-          ctx.db.prepare(`INSERT INTO ${builds}(user_id,request_id,request_hash,charged_cents) VALUES(?,?,?,?)`).run(user.id,requestId,requestHash,PRICE_CENTS);
+          ctx.db.prepare(`INSERT INTO ${builds}(user_id,request_id,request_hash,charged_cents) VALUES(?,?,?,?)`).run(user.id,requestId,requestHash,priceCents);
           return 'charged';
         })();
         if (settlement==='insufficient') return {status:402,body:{error:'jslab_credit_insufficient',message:'JSLab 额度不足，未扣费。'}};
         if (settlement==='conflict') return {status:409,body:{error:'rpk_request_conflict'}};
-        return {status:200,body:{filename:options.packageName+'.'+options.versionName+(options.target==='redmi-watch5' ? '.redmi-watch5' : '')+'.rpk',rpkBase64:buffer.toString('base64'),signing:null,chargedCents:settlement==='charged' ? PRICE_CENTS : 0,remainingCreditCents:entitlementFor(user.id).ai_credit_cents}};
+        return {status:200,body:{filename:options.packageName+'.'+options.versionName+(options.target==='redmi-watch5' ? '.redmi-watch5' : '')+'.rpk',rpkBase64:buffer.toString('base64'),signing:null,chargedCents:settlement==='charged' ? priceCents : 0,remainingCreditCents:entitlementFor(user.id).ai_credit_cents}};
       } catch(error) {
         return {status:error.code==='invalid_rpk_request' ? 400 : 503,body:{error:error.code==='invalid_rpk_request' ? error.code : 'rpk_build_failed',message:error.code==='invalid_rpk_request' ? error.message : 'RPK 生成失败，未扣费。请稍后重试。'}};
       }
@@ -89,4 +94,4 @@ function registerRpkApi(state, dependencies={}) {
   ctx.routes.frontend.post('/api/cloud/scripts/:id/rpk',...guards,(req,res)=>buildRpk(req,res,false));
   ctx.routes.frontend.post('/api/cloud/rpk/build',...guards,(req,res)=>buildRpk(req,res,true));
 }
-module.exports={registerRpkApi,PRICE_CENTS};
+module.exports={registerRpkApi};

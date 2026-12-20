@@ -14,6 +14,12 @@ function todayUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const BUILD_TARGET_LABELS = { bandpro: 'pro', 'redmi-watch5': 'rw', band10: 'band10' };
+function telemetryTarget(buildTarget, legacyTarget) {
+  if (typeof buildTarget === 'string' && Object.hasOwn(BUILD_TARGET_LABELS, buildTarget)) return BUILD_TARGET_LABELS[buildTarget];
+  return legacyTarget === 'pro' || legacyTarget === 'rw' ? legacyTarget : '';
+}
+
 function createTelemetryService(state) {
   const { ctx, hash, json, consume } = state;
   const terminals = ctx.db.table('telemetry_terminals');
@@ -88,7 +94,7 @@ function createTelemetryService(state) {
       const tid = cleanText(q.tid, 24).toLowerCase();
       if (!/^[0-9a-f]{16}$/.test(tid)) return;
       const edition = q.tEdition === 'community' || q.tEdition === 'full' ? q.tEdition : '';
-      const target = q.tTarget === 'pro' || q.tTarget === 'rw' ? q.tTarget : '';
+      const target = telemetryTarget(q.jslabTarget, q.tTarget);
       const transport = q.tTransport === 'fetch' || q.tTransport === 'interconnect' ? q.tTransport : '';
       const paired = q.tPaired === '1' ? 1 : q.tPaired === '0' ? 0 : -1;
       const hl = q.tHl === '1' ? 1 : q.tHl === '0' ? 0 : -1;
@@ -133,7 +139,7 @@ function createTelemetryService(state) {
     const model = cleanText(body.model, 48);
     const osVersion = cleanText(body.osVersion, 32);
     const edition = body.edition === 'community' || body.edition === 'full' ? body.edition : '';
-    const target = body.target === 'pro' || body.target === 'rw' ? body.target : '';
+    const target = telemetryTarget(req.query?.jslabTarget, body.target);
     const tid = cleanText(body.tid || req.query?.tid, 24).toLowerCase();
     const validTid = /^[0-9a-f]{16}$/.test(tid) ? tid : '';
     const fingerprint = hash(`${category}|${page}|${name}|${message.slice(0, 64)}`).slice(0, 16);
