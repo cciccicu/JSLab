@@ -142,7 +142,9 @@ function createTelemetryService(state) {
     const target = telemetryTarget(req.query?.jslabTarget, body.target);
     const tid = cleanText(body.tid || req.query?.tid, 24).toLowerCase();
     const validTid = /^[0-9a-f]{16}$/.test(tid) ? tid : '';
-    const fingerprint = hash(`${category}|${page}|${name}|${message.slice(0, 64)}`).slice(0, 16);
+    // Keep Band 10 reports separate from other builds installed on the same model.
+    const buildScope = target === 'band10' ? '|band10' : '';
+    const fingerprint = hash(`${category}|${page}|${name}|${message.slice(0, 64)}${buildScope}`).slice(0, 16);
     upsertError.run({
       fingerprint,
       jslab_version: jslabVersion,

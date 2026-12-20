@@ -404,12 +404,15 @@ test('device AI uses only the build target for layout even when hardware differs
     assert.equal((await generate({ jslabTarget: 'bandpro', tScreen: '212x520' })).body.aiPromptVersion, 1);
     assert.equal((await generate({ tid, tModel: 'M2458B1' })).statusCode, 200);
     assert.equal((await generate({ jslabVersion: '2.1.0', jslabTarget: 'unrecognized' })).statusCode, 200);
+    assert.equal((await generate({ jslabVersion: '2.1.1', jslabTarget: 'band10' })).body.aiPromptVersion, 4);
     assert.match(prompts[0], /根内容宽 196px/);
     assert.doesNotMatch(prompts[0], /必须兼容两种设备|M2459B1|onTouchStart/);
     assert.match(prompts[1], /根内容宽 372px/);
     assert.match(prompts[2], /根内容宽 324px/);
     assert.equal(prompts[3], buildAiSystemPrompt(1));
     assert.equal(prompts[4], buildAiSystemPrompt(4));
+    assert.match(prompts[5], /屏幕 212×520，根内容宽 196px/);
+    assert.match(prompts[5], /onTouchStart/);
   } finally {
     globalThis.fetch = previousFetch;
     fixture.raw.close();

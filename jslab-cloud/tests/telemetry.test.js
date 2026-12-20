@@ -120,13 +120,14 @@ test('telemetry records terminal analytics on market API and aggregates internal
     assert.equal(rLegacy.statusCode, 200);
 
     // Silent internal error reporting + aggregation
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       const er = await invoke(errorPost, {
         ip: '127.0.0.1',
         headers: {},
-        query: {},
+        query: i < 2 ? { jslabTarget: 'band10' } : {},
         body: {
-          tid: '0123456789abcdef',
+          ...(i === 2 ? { target: 'pro' } : {}),
+          tid: i < 2 ? '0123456789abcdef' : '',
           jslabVersion: '2.0.9',
           model: 'Xiaomi Smart Band 9 Pro',
           osVersion: '2.0.1',
@@ -143,12 +144,15 @@ test('telemetry records terminal analytics on market API and aggregates internal
     }
 
     const page = await invoke(adminTelemetry, { headers: {}, query: {}, session: { userId: 1 } });
+    const errors = raw.prepare('SELECT target, hit_count FROM jslab_telemetry_errors ORDER BY target').all();
+    assert.deepEqual(errors.map(row => [row.target, row.hit_count]), [['band10', 2], ['pro', 1]]);
     assert.equal(page.statusCode, 200);
     assert.match(page.body, /Xiaomi Smart Band 9 Pro/);
     assert.match(page.body, /小米手环 10/);
     assert.match(page.body, /fetch 直连/);
     assert.match(page.body, /Cannot read property length of undefined/);
-    assert.match(page.body, /1 \/ 2/);
+    assert.match(page.body, /2 \/ 3/);
+    assert.match(page.body, /<tbody><tr><td>小米手环 10<\/td>/);
 
     const cleared = await invoke(clearErrors, { headers: {}, query: {}, body: {}, session: { userId: 1 } });
     assert.equal(cleared.statusCode, 302);

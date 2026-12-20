@@ -234,6 +234,7 @@ function registerAdminPages(state, services) {
           </td>
           <td>
             ${escapeHtml(row.model || '未知')}
+            ${row.target ? `<span class="d-block small text-body-secondary">${escapeHtml(targetLabels[row.target] || row.target)}</span>` : ''}
             <span class="d-block small text-body-secondary">${escapeHtml(row.jslab_version || '未知版本')}${row.os_version ? ' · ' + escapeHtml(row.os_version) : ''}</span>
           </td>
           <td class="text-end">${row.hit_count}</td>
