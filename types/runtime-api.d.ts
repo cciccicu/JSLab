@@ -6,7 +6,7 @@ interface DialogItem { label: string; value: DialogPrimitive; description?: stri
 interface JSLabDialog {
   alert(options?: DialogOptions): Promise<DialogResult<null>>;
   confirm(options?: DialogOptions & { secondaryText?: string }): Promise<DialogResult<null>>;
-  text(options?: DialogOptions & { value?: string; placeholder?: string; required?: boolean; minLength?: number; maxLength?: number; language?: 'en' | 'cn' }): Promise<DialogResult<string>>;
+  text(options?: DialogOptions & { value?: string; placeholder?: string; required?: boolean; minLength?: number; maxLength?: number | null; language?: 'en' | 'cn' }): Promise<DialogResult<string>>;
   number(options?: DialogOptions & { value?: number | null; required?: boolean; min?: number; max?: number; decimals?: number }): Promise<DialogResult<number>>;
   select(options: DialogOptions & { items: DialogItem[]; value?: DialogPrimitive | DialogPrimitive[]; multiple?: boolean; minSelected?: number; maxSelected?: number }): Promise<DialogResult<DialogPrimitive | DialogPrimitive[]>>;
 }

@@ -1,0 +1,6 @@
+@import "../../../common/styles/dialog.css";
+
+/* Keep the shared 24-character preview and its caret above the keyboard. */
+.input-card { height:136px; padding:5px 10px; }
+.input-field { height:62px; padding:0px 4px; }
+.input-value { width:160px; height:60px; line-height:20px; lines:3; }

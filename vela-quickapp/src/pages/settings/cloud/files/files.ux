@@ -11,7 +11,7 @@
       <list-item for="{{(index, script) in cloudScripts}}" tid="id" type="cloud-file"
         class="item {{selectedFileIndex === index ? 'item-selected' : ''}} {{busy ? 'disabled-item' : ''}}" @click="selectFile(index)">
         <text class="item-name {{busy ? 'disabled-text' : ''}}">{{script.name}}</text>
-        <text class="item-meta {{busy ? 'disabled-text' : ''}}">更新时间：{{script.updatedText}}</text>
+        <text class="item-meta {{busy ? 'disabled-text' : ''}}">{{script.updatedText}}</text>
       </list-item>
       <list-item type="footer-spacer" class="footer-spacer"></list-item>
     </list>
@@ -22,9 +22,9 @@
     <img static src="/common/images/back.png" class="btn top-left" @click="goBack" />
     <img src="/common/images/rerun.png" class="btn top-right {{loading || checkingState || busy ? 'disabled-icon' : ''}}" @click="loadFiles" />
 
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/download.png" class="btn action-left {{busy ? 'disabled-icon' : ''}}" @click="downloadSelected" />
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/save.png" class="btn action-center {{busy ? 'disabled-icon' : ''}}" @click="saveAsSelected" />
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/delete.png" class="btn action-right {{busy ? 'disabled-icon' : ''}}" @click="removeSelected" />
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/download.png" class="btn action-left footer-arc-button footer-arc-three-first {{busy ? 'disabled-icon' : ''}}" @click="downloadSelected" />
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/save.png" class="btn action-center footer-arc-button footer-arc-three-second {{busy ? 'disabled-icon' : ''}}" @click="saveAsSelected" />
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/delete.png" class="btn action-right footer-arc-button footer-arc-three-third {{busy ? 'disabled-icon' : ''}}" @click="removeSelected" />
     <div if="{{networkStatus}}" class="network-shade" @click="loadingTap">
       <div class="network-dialog">
         <text class="network-dialog-title">{{networkStatus}}</text>
@@ -36,6 +36,7 @@
 
 <script>
 import { errorMessage } from '../../../../utils/cloud/cloudError.js';
+import { SCREEN } from '../../../../utils/core/screen.js';
 import { startNetworkFeedback, updateNetworkFeedback, setNetworkFeedbackVisible, stopNetworkFeedback } from '../../../../utils/core/networkFeedback.js';
 import { back } from '../../../../utils/core/routeManager.js';
 import { showToast, vibrate } from '../../../../utils/core/uiFeedback.js';
@@ -113,7 +114,7 @@ export default {
         return;
       }
       this.cloudScripts = scripts.map(script => Object.assign({}, script, {
-        updatedText: this.formatUpdated(script.updated_at)
+        updatedText: (SCREEN.id === 'band10' ? '更新：' : '更新时间：') + this.formatUpdated(script.updated_at)
       }));
       this.selectedFileIndex = selectedId == null ? -1 : this.cloudScripts.findIndex(script => script.id === selectedId);
     }).catch(error => {

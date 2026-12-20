@@ -1,0 +1,106 @@
+@font-face {
+  font-family:'JSLabActive';
+  src:url('/common/fonts/active.ttf');
+  font-weight:normal;
+  font-style:normal;
+}
+
+/* The panel reaches the screen edge, with the controls above the lower cap. */
+.page { position:absolute; left:0px; bottom:0px; width:212px; height:260px; background-color:#000000; overflow:hidden; }
+.keyboard-panel { width:212px; height:260px; background-color:#000000; }
+.keyboard-background { position:absolute; left:0px; top:0px; width:212px; height:260px; background-color:#000000; }
+
+.keyboard-body, .numeric-pad, .keyboard-page-scroll {
+  position:absolute; left:12px; top:56px; width:188px; height:132px;
+}
+.keyboard-body { height:140px; }
+.letter-rows { width:380px; flex-direction:column; flex-shrink:0; }
+.letter-row { width:380px; height:44px; flex-direction:row; flex-shrink:0; }
+.row-2 { width:342px; margin-left:19px; margin-top:4px; }
+.row-3 { margin-top:4px; }
+.letter-row-spacer { width:38px; height:44px; flex-shrink:0; }
+.letter-key, .shift-key, .key-image { width:36px; height:44px; margin-right:2px; flex-shrink:0; }
+.letter-key, .shift-key {
+  border-radius:10px; border:1px solid rgba(255,255,255,0.12); background-color:#262626;
+  color:#ffffff; font-size:20px; font-weight:bold; text-align:center; line-height:44px;
+}
+.key-image, .shift-glyph { object-fit:contain; }
+.shift-key { position:relative; justify-content:center; align-items:center; }
+.shift-key-on, .shift-key-locked { background-color:#0d6eff; }
+.shift-key-locked { border-color:#ffffff; }
+.shift-glyph { width:24px; height:24px; }
+.shift-lock-dot { position:absolute; left:16px; bottom:3px; width:4px; height:4px; border-radius:2px; background-color:#ffffff; }
+
+.numeric-pad { flex-direction:column; }
+.numeric-row { width:188px; height:40px; margin-bottom:4px; flex-direction:row; justify-content:center; }
+.number-digit-group, .number-extra-group { height:40px; flex-direction:row; justify-content:space-between; flex-shrink:0; }
+.number-digit-group { width:108px; }
+.number-extra-group { width:72px; margin-left:6px; }
+.number-key {
+  width:34px; height:40px; line-height:40px; border-radius:10px; flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.12); background-color:#262626;
+  color:#ffffff; font-size:17px; font-weight:bold; text-align:center;
+}
+
+.symbol-content { height:132px; flex-direction:row; flex-shrink:0; }
+/* Match the shared keyboard's emoji scroll origin and 56px column step. */
+.symbol-section { width:616px; height:132px; flex-direction:column; flex-shrink:0; }
+.symbol-section-cn { width:406px; margin-left:6px; }
+.symbol-section-emoji { margin-left:6px; }
+.emoji-offset { flex-shrink:0; }
+.emoji-key { font-family:'JSLabActive'; font-weight:normal; }
+.keyboard-section-heading { width:100%; height:20px; line-height:20px; color:rgba(255,255,255,0.68); font-size:13px; font-weight:bold; flex-shrink:0; }
+.symbol-row { height:34px; margin-bottom:3px; flex-direction:row; flex-shrink:0; }
+.symbol-key {
+  width:50px; height:34px; line-height:34px; margin-right:6px; border-radius:9px; flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.12); background-color:#262626;
+  color:#ffffff; font-size:16px; font-weight:bold; text-align:center;
+}
+.snippet-content { height:132px; flex-direction:column; flex-shrink:0; }
+.snippet-row { height:40px; margin-bottom:4px; flex-direction:row; flex-shrink:0; }
+.snippet-key {
+  max-width:168px; height:40px; line-height:40px; margin-right:4px; border-radius:10px; flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.12); background-color:#262626;
+  color:#ffffff; font-size:14px; font-weight:bold; text-align:center; lines:1; text-overflow:ellipsis;
+}
+.snippet-empty { width:188px; height:40px; line-height:40px; color:#b0b0b0; font-size:15px; text-align:center; }
+
+.action-row-cn, .action-row-five {
+  position:absolute; left:4px; top:4px; width:204px; height:48px; flex-direction:row; align-items:center;
+}
+.state-button, .mode-button-cn, .menu-button, .menu-button-last {
+  width:38px; height:48px; line-height:48px; border-radius:10px; flex-shrink:0;
+  border:1px solid rgba(255,255,255,0.12); background-color:#262626;
+  color:#ffffff; font-size:15px; font-weight:bold; text-align:center;
+}
+.state-button, .menu-button { margin-right:3px; }
+.state-button { width:32px; margin-right:2px; }
+.state-button-compact { font-size:14px; }
+.state-button-active, .menu-button-active, .mode-button-cn { background-color:#0d6eff; }
+.mode-button-cn { width:36px; }
+.candidate-bar {
+  width:124px; height:48px; margin-left:4px; border:1px solid #3d3d3d;
+  border-radius:10px; background-color:#262626; flex-shrink:0;
+}
+.candidate-scroll { position:absolute; left:0px; top:0px; width:90px; height:46px; }
+.candidate-content { height:46px; padding:0px 4px; flex-direction:row; flex-shrink:0; }
+.candidate { height:46px; line-height:46px; padding-right:6px; color:#ffffff; font-size:17px; text-align:center; flex-shrink:0; }
+.candidate-expand { position:absolute; right:2px; top:8px; width:30px; height:30px; object-fit:contain; }
+.delete-button-spaced, .toolbar-delete { width:36px; height:48px; object-fit:contain; flex-shrink:0; }
+.toolbar-delete { width:34px; }
+.delete-button-spaced { margin-left:4px; }
+.state-menu {
+  position:absolute; left:4px; top:56px; width:204px; height:52px; justify-content:center;
+  border-radius:12px; background-color:#000000; flex-direction:row; align-items:center;
+}
+
+.candidate-overlay {
+  position:absolute; left:0px; top:0px; width:212px; height:260px; padding-top:6px;
+  background-color:#000000; flex-direction:column; align-items:center;
+}
+.candidate-list { width:188px; height:132px; padding:0px 2px; border:1px solid #3d3d3d; border-radius:12px; background-color:#262626; flex-shrink:0; }
+.candidate-list-view { width:100%; height:132px; }
+.candidate-row { height:44px; }
+.candidate-cell { height:44px; flex:1; align-items:center; }
+.candidate-button { width:34px; height:44px; background-color:rgba(38,38,38,0); color:#ffffff; font-size:18px; text-align:center; }
+.candidate-collapse { width:44px; height:44px; margin-top:6px; object-fit:contain; flex-shrink:0; }

@@ -1,0 +1,17 @@
+@import "../../../../common/styles/band10-chrome.css";
+.page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
+.content { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; flex-direction: column; }
+.content-inner { width: 212px; flex-direction: column; flex-shrink: 0; padding: 116px 12px 78px; }
+.section-title { width: 188px; margin-top: 6px; flex-shrink: 0; font-size: 14px; line-height: 21px; font-weight: bold; color: rgba(255,255,255,0.65); }
+.helper-status { width: 168px; margin: 6px 10px 0px; flex-shrink: 0; font-size: 14px; line-height: 21px; font-weight: bold; }
+.card { width: 188px; margin-top: 8.7px; padding: 12px 10px; flex-direction: column; flex-shrink: 0; background-color: #262626; border-radius: 16px; }
+.font-name { width: 168px; flex-shrink: 0; font-size: 18px; line-height: 26px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+.step-title { width: 168px; flex-shrink: 0; font-size: 15.1px; line-height: 21px; font-weight: bold; color: #9ecbff; }
+.detail { width: 168px; margin-top: 6.5px; flex-shrink: 0; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.72); lines: -1; }
+.install-button { width: 188px; height: 64px; margin-top: 8.7px; padding: 0px 10px; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center; background-color: #0D6EFF; border-radius: 16px; }
+.disabled-item { background-color: #303030; }
+.install-button-title { width: 168px; flex-shrink: 0; font-size: 17px; line-height: 24px; font-weight: bold; color: #ffffff; text-align: center; }
+.install-button-state { width: 168px; flex-shrink: 0; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.78); text-align: center; }
+.disabled-text { color: #8c8c8c; }
+.install-status { width: 168px; margin: 8px 10px 0px; flex-shrink: 0; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.72); lines: -1; }
+.last-card { margin-bottom: 17.3px; }

@@ -46,17 +46,17 @@
 		</div>
 
 		<!-- 底部工具栏 -->
-		<img if="{{!hideToolbar && !selecting}}" class="footer-left btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/save.png" @click="save" />
-		<div if="{{selecting}}" class="footer-left btn selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(false)">
+		<img if="{{!hideToolbar && !selecting}}" class="footer-left btn footer-arc-button footer-arc-four-first {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/save.png" @click="save" />
+		<div if="{{selecting}}" class="footer-left btn footer-arc-button footer-arc-four-first selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(false)">
 			<img static class="selection-glyph" src="/common/images/selection-copy.png" />
 		</div>
-		<img if="{{!hideToolbar && !selecting}}" class="footer-second btn {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/run.png" @click="run" />
-		<div if="{{selecting}}" class="footer-second btn selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(true)">
+		<img if="{{!hideToolbar && !selecting}}" class="footer-second btn footer-arc-button footer-arc-four-second {{saveInProgress ? 'disabled-icon' : ''}}" src="/common/images/run.png" @click="run" />
+		<div if="{{selecting}}" class="footer-second btn footer-arc-button footer-arc-four-second selection-button {{hasSelection ? 'selection-enabled' : 'selection-disabled'}}" @click="copySelection(true)">
 			<img static class="selection-glyph" src="/common/images/selection-cut.png" />
 		</div>
-		<img if="{{!hideToolbar}}" class="footer-third btn" src="/common/images/move.png" @click="toggleCursorControls" />
-		<img if="{{!hideToolbar && !selecting}}" class="footer-right btn" src="/common/images/edit.png" @click="toggleKeyboard" />
-		<div if="{{selecting}}" class="footer-right btn selection-button" @click="cancelSelection">
+		<img if="{{!hideToolbar}}" class="footer-third btn footer-arc-button footer-arc-four-third" src="/common/images/move.png" @click="toggleCursorControls" />
+		<img if="{{!hideToolbar && !selecting}}" class="footer-right btn footer-arc-button footer-arc-four-fourth" src="/common/images/edit.png" @click="toggleKeyboard" />
+		<div if="{{selecting}}" class="footer-right btn footer-arc-button footer-arc-four-fourth selection-button" @click="cancelSelection">
 			<img static class="selection-glyph" src="/common/images/selection-cancel.png" />
 		</div>
 

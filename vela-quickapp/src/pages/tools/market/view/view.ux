@@ -24,10 +24,10 @@
     <text class="time-text">{{nowTime}}</text>
     <text class="heading">查看脚本</text>
     <img static src="/common/images/back.png" class="btn back" @click="goBack" />
-    <img if="{{script}}" src="/common/images/download.png" class="action action-download {{script.canLike && !isMineView ? 'action-download-with-like' : ''}}" @click="download" />
-    <img if="{{script && script.canLike && !script.liked}}" src="/common/images/market-like.png" class="action action-like {{isMineView ? 'action-like-last' : ''}}" @click="like" />
-    <img if="{{script && script.canLike && script.liked}}" src="/common/images/market-liked.png" class="action action-like {{isMineView ? 'action-like-last' : ''}}" @click="like" />
-    <img if="{{script && !isMineView}}" src="/common/images/market-report.png" class="action action-report" @click="report" />
+    <img if="{{script}}" src="/common/images/download.png" class="action action-download footer-arc-button {{script.canLike && !isMineView ? 'action-download-with-like footer-arc-three-first' : isMineView && !script.canLike ? 'footer-arc-center' : 'footer-arc-two-first'}}" @click="download" />
+    <img if="{{script && script.canLike && !script.liked}}" src="/common/images/market-like.png" class="action action-like footer-arc-button {{isMineView ? 'action-like-last footer-arc-two-second' : 'footer-arc-three-second'}}" @click="like" />
+    <img if="{{script && script.canLike && script.liked}}" src="/common/images/market-liked.png" class="action action-like footer-arc-button {{isMineView ? 'action-like-last footer-arc-two-second' : 'footer-arc-three-second'}}" @click="like" />
+    <img if="{{script && !isMineView}}" src="/common/images/market-report.png" class="action action-report footer-arc-button {{script.canLike ? 'footer-arc-three-third' : 'footer-arc-two-second'}}" @click="report" />
     <div if="{{networkStatus}}" class="network-shade" @click="loadingTap">
       <div class="network-dialog">
         <text class="network-dialog-title">{{networkStatus}}</text>

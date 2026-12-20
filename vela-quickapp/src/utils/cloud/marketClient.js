@@ -24,13 +24,20 @@ function withMine(path, mine) {
   return path + (mine ? '?mine=1' : '');
 }
 
-function listMarketScripts(query, mine) {
+function listMarketScripts(query, mine, { limit, cursor } = {}) {
   const params = [];
   if (query) params.push('q=' + encodeURIComponent(query));
   if (mine) params.push('mine=1');
-  return request('/api/cloud/device/market' + (params.length ? '?' + params.join('&') : '')).then(scriptList).then(scripts => scripts.map(script => Object.assign(marketStatus(script), {
-    supportedDevices: marketDevices(script.supportedDevices), deviceLabel: marketDeviceLabel(script.supportedDevices)
-  })));
+  if (limit !== undefined) params.push('limit=' + limit);
+  if (cursor) params.push('cursor=' + encodeURIComponent(cursor));
+  return request('/api/cloud/device/market' + (params.length ? '?' + params.join('&') : '')).then(result => {
+    const scripts = scriptList(result).map(script => Object.assign(marketStatus(script), {
+      supportedDevices: marketDevices(script.supportedDevices), deviceLabel: marketDeviceLabel(script.supportedDevices)
+    }));
+    const nextCursor = result.nextCursor ?? '';
+    if (typeof nextCursor !== 'string') throw new Error('cloud_invalid_response');
+    return { scripts, nextCursor };
+  });
 }
 
 function getMarketScript(id, mine) {
@@ -73,7 +80,8 @@ function submitMarketScript(localName, metadata) {
     marketName: String(details.name || '').trim(),
     marketDescription: String(details.description || '').trim(),
     marketTags: String(details.tags || '').trim(),
-    supportedDevices
+    supportedDevices,
+    supportedDevicesVersion: 2
   };
   if (details.marketId != null) {
     const marketId = Number(details.marketId);

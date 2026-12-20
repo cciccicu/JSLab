@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const manifest = require('../src/manifest.json');
-const versionQuery = '?jslabVersion=' + encodeURIComponent(manifest.versionName) + '&jslabVersionCode=' + manifest.versionCode;
+const versionQuery = '?jslabVersion=' + encodeURIComponent(manifest.versionName) + '&jslabVersionCode=' + manifest.versionCode + '&jslabTarget=bandpro';
 
 test("cloudClients", async () => {
   let loadSequence = 0;
@@ -25,6 +25,7 @@ test("cloudClients", async () => {
       .replace("import configManager from '../core/configManager.js';", 'const configManager = globalThis.__cloudConfig;')
       .replace("import { cleanDetail, createNativeError } from '../core/userError.js';", 'const { cleanDetail, createNativeError } = globalThis.__cloudUserError;')
       .replace("import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';", 'const IS_COMMUNITY_EDITION = globalThis.__cloudCommunityEdition;')
+      .replace("import { SCREEN } from '../core/screen.js';", 'const SCREEN = ' + JSON.stringify({ id: harness.target }) + ';')
       .replace("import { buildTelemetryQuery, flushPendingErrors, setTelemetryErrorSender } from './telemetry.js';",
         'const buildTelemetryQuery = () => Promise.resolve(""); const flushPendingErrors = () => {}; const setTelemetryErrorSender = () => {};');
     globalThis.__cloudFetch = harness.fetch;
@@ -88,6 +89,7 @@ test("cloudClients", async () => {
   }
 
   function createHarness(options = {}) {
+    const target = options.target || 'bandpro';
     const files = Object.assign({}, options.files || {});
     const configValues = Object.assign({ 'cloud.origin': 'https://cloud.test', 'cloud.token': 'token', 'cloud.transport': 'fetch' }, options.configValues || {});
     const calls = []; const configGets = []; const proxyCalls = [];
@@ -96,6 +98,7 @@ test("cloudClients", async () => {
     const fetch = { fetch(request) {
       assert.equal(new URL(request.url).searchParams.get('jslabVersion'), manifest.versionName);
       assert.equal(new URL(request.url).searchParams.get('jslabVersionCode'), String(manifest.versionCode));
+      assert.equal(new URL(request.url).searchParams.get('jslabTarget'), target);
       calls.push(request);
       if (options.pendingFetch) return;
       if (options.httpFailure) {
@@ -127,7 +130,7 @@ test("cloudClients", async () => {
       request.fail(null, 999);
     } };
     return {
-      files, calls, configValues, configGets, fetch, proxyCalls, communityEdition: options.communityEdition === true,
+      files, calls, configValues, configGets, fetch, proxyCalls, target, communityEdition: options.communityEdition === true,
       app: { canIUse(capability) {
         canIUseCalls += 1;
         assert.equal(capability, '@system.fetch.fetch');
@@ -152,6 +155,7 @@ test("cloudClients", async () => {
       companionBridge: { requestCloud(request, timeoutMs) {
         assert.equal(new URL(request.url).searchParams.get('jslabVersion'), manifest.versionName);
         assert.equal(new URL(request.url).searchParams.get('jslabVersionCode'), String(manifest.versionCode));
+        assert.equal(new URL(request.url).searchParams.get('jslabTarget'), target);
         proxyCalls.push({ request, timeoutMs });
         const body = options.responses && options.responses[new URL(request.url).pathname];
         return options.proxyFailure ? Promise.reject(new Error(options.proxyFailure)) : Promise.resolve({ status: 200, body: JSON.stringify(body || { ok: true, request }) });
@@ -180,19 +184,23 @@ test("cloudClients", async () => {
     const selection = await import('data:text/javascript;base64,' + Buffer.from(selectionSource).toString('base64'));
     assert.equal(selection.normalizeServerUrl('https://example.com/jslab-cloud/'), 'https://example.com/jslab-cloud');
     assert.equal(selection.normalizeServerUrl('http://example.com'), '');
-    const choices = [{ action: 'confirm', value: 'custom' }, { action: 'confirm', value: 'https://community.test/jslab-cloud' }];
+    const longOrigin = 'https://community.test/' + 'path/'.repeat(80) + 'jslab-cloud';
+    const choices = [{ action: 'confirm', value: 'custom' }, { action: 'confirm', value: longOrigin }];
     const owner = { $app: { $def: {
       getConfigManager: () => community.config,
-      openDialog: () => Promise.resolve(choices.shift())
+      openDialog: (type, options) => {
+        if (type === 'text') assert.equal(options.maxLength, null);
+        return Promise.resolve(choices.shift());
+      }
     } } };
     assert.equal(await selection.chooseServer(owner), true);
-    assert.equal(community.configValues['cloud.origin'], 'https://community.test/jslab-cloud');
+    assert.equal(community.configValues['cloud.origin'], longOrigin);
     assert.equal(community.configValues['cloud.communityServerChosen'], true);
     assert.equal(community.configValues['cloud.token'], '');
     assert.deepEqual(pageConfigValues, {}, 'Server selection must use the app config instance, not the page cache');
     await communityService.listMarketScripts('');
-    assert.equal(community.calls[0].url, 'https://community.test/jslab-cloud/api/cloud/device/market' + versionQuery);
-    assert.equal(await selection.selectedServer(owner), 'https://community.test/jslab-cloud');
+    assert.equal(community.calls[0].url, longOrigin + '/api/cloud/device/market' + versionQuery);
+    assert.equal(await selection.selectedServer(owner), longOrigin);
     assert.equal(await selection.chooseServer(owner), true, 'An already selected server must not prompt again');
     choices.push({ action: 'confirm', value: 'official' });
     assert.equal(await selection.chooseServer(owner, true), true);
@@ -235,7 +243,7 @@ test("cloudClients", async () => {
         assert.deepEqual(checked.files, {}, 'Checksum failures must not write local files');
       }
     }
-    const slowAi = createHarness({ configValues: { 'cloud.transport': 'interconnect' }, responses: {
+    const slowAi = createHarness({ target: 'band10', configValues: { 'cloud.transport': 'interconnect' }, responses: {
       '/api/cloud/device/entitlements': { runtimeContract: 'jslab-unified-open-ui', entitlement: { aiEnabled: true } },
       '/api/cloud/device/ai/generate': { runtimeContract: 'jslab-unified-open-ui', code: 'console.log(1)' }
     } });
@@ -446,10 +454,10 @@ test("cloudClients", async () => {
       assert.equal(production.calls[0].url, 'http://jslab-api.ccicc.icu/api/cloud/device/scripts' + versionQuery);
     }
 
-    const customOrigin = createHarness({ configValues: { 'cloud.origin': 'https://private-cloud.example/base/' } });
+    const customOrigin = createHarness({ target: 'redmi-watch5', configValues: { 'cloud.origin': 'https://private-cloud.example/base/' } });
     const customOriginService = await loadService(customOrigin);
     await customOriginService.listCloudScripts();
-    assert.equal(customOrigin.calls[0].url, 'https://private-cloud.example/base/api/cloud/device/scripts' + versionQuery);
+    assert.equal(customOrigin.calls[0].url, 'https://private-cloud.example/base/api/cloud/device/scripts' + versionQuery.replace('bandpro', 'redmi-watch5'));
 
     const upload = createHarness({ files: { 'cloud.js': 'console.log("local")' } });
     const uploadService = await loadService(upload);
@@ -463,13 +471,13 @@ test("cloudClients", async () => {
     } });
     const marketUploadService = await loadService(marketUpload);
     const marketResult = await marketUploadService.submitMarketScript('local.js', {
-      name: '公开名称', description: '用途说明', tags: '工具, 示例', supportedDevices: ['pro']
+      name: '公开名称', description: '用途说明', tags: '工具, 示例', supportedDevices: ['pro', 'band10']
     });
     assert.equal(marketResult.marketId, 17);
     const marketCall = marketUpload.calls.find((call) => new URL(call.url).pathname.endsWith('/api/cloud/device/market/submit'));
     assert.equal(marketCall.method, 'POST');
     assert.deepEqual(JSON.parse(marketCall.data), {
-      marketName: '公开名称', marketDescription: '用途说明', marketTags: '工具, 示例', supportedDevices: ['pro'], source: 'console.log("watch")'
+      marketName: '公开名称', marketDescription: '用途说明', marketTags: '工具, 示例', supportedDevices: ['pro', 'band10'], supportedDevicesVersion: 2, source: 'console.log("watch")'
     });
     const bridgedMarket = createHarness({ files: { 'local.js': 'console.log(1)' }, responses: {
       '/api/cloud/device/market/submit': { status: 'pending', marketId: 17 }
@@ -511,7 +519,7 @@ test("cloudClients", async () => {
     assert.ok(download.calls.some((call) => call.method === 'DELETE' && call.url.includes('/api/cloud/device/scripts/7')));
 
     const market = createHarness({ files: {} }); const marketService = await loadService(market);
-    assert.equal((await marketService.listMarketScripts(''))[0].authorName, '测试作者');
+    assert.equal((await marketService.listMarketScripts('')).scripts[0].authorName, '测试作者');
     assert.equal(marketService.suggestMarketFilename('工具/演示'), '工具_演示.js');
     assert.equal(marketService.normalizeMarketSaveName(' 演示 '), '演示.js');
     assert.throws(() => marketService.normalizeMarketSaveName('../演示'), /路径或连续句点/);
@@ -563,14 +571,17 @@ test("cloudClients", async () => {
     let downloads = 0;
     page.$app = { $def: {
       getCloudClients: () => ({ marketClient: {
-        listMarketScripts: (query, mine) => { pageRequests.push({ query, mine }); return Promise.resolve([{ id: 3, name: 'pending', status: 'pending' }]); },
+        listMarketScripts: (query, mine, { limit, cursor }) => {
+          pageRequests.push({ query, mine, limit, cursor });
+          return Promise.resolve({ scripts: [{ id: 3, name: 'pending', status: 'pending' }], nextCursor: '' });
+        },
         downloadMarketScript: () => { downloads++; return Promise.resolve({ name: 'saved.js' }); }
       } }),
       openDialog: () => Promise.resolve({ action: 'cancel' })
     } };
     page.toggleMode();
     await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(pageRequests, [{ query: '', mine: true }]);
+    assert.deepEqual(pageRequests, [{ query: '', mine: true, limit: 10, cursor: '' }]);
     page.selectScript(0);
     assert.equal(downloads, 0, 'Selecting a row must never download or open a dialog');
     page.viewSelected();

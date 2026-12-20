@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const postcss=require('postcss');
-const {appRoot,files}=require('./device-build.cjs');
+const {appRoot,files,targets}=require('./device-build.cjs');
 const base=path.join(appRoot,'src');
 const overlay=path.join(appRoot,'targets/redmi-watch5');
 const cssFiles=files(base).filter(file=>file.endsWith('.css'));
@@ -120,7 +120,8 @@ function checkFloatingFooter(css,source,viewport,spacer,footerTop,label,height=5
   assert.ok(parseFloat(tail.height)>=height-footerTop+gap,label+' final content cannot clear the floating controls');
   assert.equal(tail['flex-shrink'],'0',label+' end spacer may shrink');
   const block=source.match(/<(scroll|list)\b[^>]*>[\s\S]*?<\/\1>/);
-  assert.ok(block&&block[0].includes('class="'+spacer.slice(1)+'"'),label+' missing scroll-content spacer');
+  const classes=block ? Array.from(block[0].matchAll(/\bclass="([^"]*)"/g),match=>match[1].split(/\s+/)) : [];
+  assert.ok(classes.some(names=>names.includes(spacer.slice(1))),label+' missing scroll-content spacer');
 }
 for(const [relative,viewport]of [['pages/index/index','.list'],['pages/settings/cloud/files/files','.list'],['pages/tools/market/market','.scroll'],['pages/tools/market/view/view','.body'],['pages/overlay/confirm/confirm','.body']]) {
   checkFloatingFooter(styles(path.join(overlay,relative+'.css')),fs.readFileSync(path.join(base,relative+'.ux'),'utf8'),viewport,'.footer-spacer',relative.includes('/confirm/')?424:412,relative);
@@ -135,4 +136,43 @@ for(const file of files(base).filter(file=>file.endsWith('.ux'))) {
   assert.doesNotMatch(source,/style="left:\s*(6|258)px;\s*top:\s*(6|402)px;/,'Inline device positions: '+file);
   for(const match of source.matchAll(/@import\s+['"]([^'"]+)['"]/g))assert.ok(fs.existsSync(path.resolve(path.dirname(file),match[1])),file+' style import');
 }
+const band10Root=path.join(appRoot,'targets/band10');
+const band10=targets.band10;
+const band10Screen=fs.readFileSync(path.join(band10Root,'utils/core/screen.js'),'utf8');
+assert.match(band10Screen,new RegExp('width: '+band10.width+', height: '+band10.height));
+let band10Pages=0;
+for (const file of cssFiles) {
+  const relative=path.relative(base,file);
+  const css=styles(path.join(band10Root,relative));
+  if (!relative.startsWith('pages'+path.sep)) continue;
+  assert.equal(css['.page'].width,band10.width+'px',relative);
+  assert.equal(css['.page'].height,band10.height+'px',relative);
+  band10Pages++;
+}
+const arc=styles(path.join(band10Root,'common/styles/band10-chrome.css'));
+const capRadius=band10.width/2;
+for (const slots of [['center'], ['two-first','two-second'], ['three-first','three-second','three-third'],
+  ['four-first','four-second','four-third','four-fourth'], ['five-first','five-second','five-third','five-fourth','five-fifth']]) {
+  const boxes=slots.map(slot=>{
+    const button={...arc['.footer-arc-button'],...arc['.footer-arc-'+slot]};
+    const left=parseFloat(button.left), width=parseFloat(button.width), height=parseFloat(button.height);
+    const bottom=band10.height-parseFloat(button.bottom), top=bottom-height;
+    const centerX=left+width/2, centerY=top+height/2;
+    const distance=Math.hypot(centerX-capRadius,Math.max(centerY-(band10.height-capRadius),0));
+    assert.equal(width,height,'Band 10 footer icon shape: '+slot);
+    assert.ok(distance+width/2<=capRadius,'Band 10 footer icon clipped: '+slot);
+    return {left,top,right:left+width,bottom,centerX,centerY};
+  });
+  if (slots.length===4) {
+    const distances=boxes.slice(1).map((box,index)=>Math.hypot(box.centerX-boxes[index].centerX,box.centerY-boxes[index].centerY));
+    assert.ok(Math.max(...distances)-Math.min(...distances)<1,'Band 10 four-button interval differs by one pixel or more');
+  }
+  boxes.forEach((a,index)=>boxes.slice(index+1).forEach(b=>{
+    assert.ok(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top,'Band 10 footer hit targets overlap: '+slots.join(', '));
+  }));
+}
+const band10Keyboard=styles(path.join(band10Root,'components/InputMethod/InputMethod.css'));
+const widthOf=(selector,prop='width')=>parseFloat(band10Keyboard[selector][prop]);
+assert.ok(5*(widthOf('.state-button')+widthOf('.state-button','margin-right'))+widthOf('.toolbar-delete')<=widthOf('.action-row-five'),'Band 10 keyboard toolbar overflow');
+console.log('Band 10 static audit: '+band10Pages+' pages; arc and keyboard toolbar verified.');
 console.log('Watch 5 static audit: '+pageCount+' routed pages, '+cssFiles.length+' app stylesheets, '+actionCount+' fixed actions; 90px corners and keyboard states verified.');

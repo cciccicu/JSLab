@@ -1,0 +1,32 @@
+@import "../../../common/styles/band10-chrome.css";
+@font-face { font-family: 'JSLabActive'; src: url('/common/fonts/active.ttf'); font-weight: normal; font-style: normal; }
+.page { width: 212px; height: 520px; background-color: #000000; overflow: hidden; }
+.scroll { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; flex-direction: column; padding: 116px 12px 78px; }
+.directory-view, .article-view { width: 188px; flex-direction: column; flex-shrink: 0; }
+.directory-header, .article-header { width: 188px; flex-direction: column; flex-shrink: 0; padding: 8px 10px 12px; }
+.directory-kicker, .article-kicker, .code-label { font-size: 14px; line-height: 26px; color: #6aa9ff; }
+.directory-title, .article-title { width: 168px; margin-top: 2.2px; font-size: 18px; line-height: 26px; font-weight: bold; color: #ffffff; lines: -1; }
+.directory-description { width: 168px; margin-top: 6.5px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.6); lines: -1; }
+.up-row { width: 188px; height: 48px; flex-shrink: 0; padding: 0px 10px; margin-bottom: 8px; flex-direction: row; align-items: center; background-color: #262626; border-radius: 20.2px; }
+.up-arrow { width: 15.1px; font-size: 18px; line-height: 26px; color: #7db8ff; }
+.up-text { margin-left: 3.8px; font-size: 14px; color: #ffffff; }
+.menu-card { width: 188px; min-height: 74px; flex-shrink: 0; padding: 10px; margin-bottom: 8px; flex-direction: row; align-items: center; background-color: #262626; border-radius: 16px; }
+.menu-marker { width: 4px; height: 34px; margin-right: 6px; border-radius: 1.9px; }
+.marker-directory { background-color: #4e91ec; }
+.marker-document { background-color: #3fbd8a; }
+.menu-copy { width: 140px; flex-direction: column; }
+.menu-title { width: 140px; font-size: 15.1px; line-height: 21px; font-weight: bold; color: #ffffff; text-overflow: ellipsis; lines: 1; }
+.menu-summary { width: 140px; margin-top: 3.3px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.6); text-overflow: ellipsis; lines: 1; }
+.chevron { width: 11.4px; margin-left: 3.2px; font-size: 18px; line-height: 26px; color: rgba(255,255,255,0.45); text-align: center; }
+.article-header { padding-bottom: 15.2px; }
+.article-summary { width: 168px; margin-top: 5.4px; font-size: 14px; line-height: 21px; color: #8cbcff; lines: -1; }
+.article-intro { width: 168px; margin-top: 13px; font-size: 14px; line-height: 21px; color: #edf2f8; lines: -1; }
+.method-card { width: 188px; flex-direction: column; flex-shrink: 0; padding: 12px 10px; margin-bottom: 8px; background-color: #262626; border-radius: 15.1px; }
+.method-name { width: 168px; font-family: JSLabActive; font-size: 14px; line-height: 21px; font-weight: bold; color: #79b6ff; lines: -1; }
+.method-description { width: 168px; margin-top: 7.6px; font-size: 14px; line-height: 21px; color: #ffffff; lines: -1; }
+.code-label { margin-top: 13px; }
+.code-block { width: 168px; padding: 8px; margin-top: 5.4px; background-color: #101215; border-radius: 3.8px; font-family: JSLabActive; font-size: 14px; line-height: 26px; color: #c7e0ff; lines: -1; }
+.method-note { width: 168px; margin-top: 10.8px; font-size: 14px; line-height: 21px; color: #ffc56e; lines: -1; }
+.article-note-card { width: 188px; flex-direction: column; flex-shrink: 0; padding: 12px 10px; margin-bottom: 8px; background-color: #30281d; border-radius: 15.1px; }
+.article-note { width: 168px; font-size: 14px; line-height: 21px; color: #ffd99b; lines: -1; }
+.title-text, .title-marquee{ left: 74px; width: 114px; text-align: left; }

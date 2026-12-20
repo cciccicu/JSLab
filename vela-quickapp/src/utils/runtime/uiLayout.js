@@ -338,13 +338,19 @@ export function compileUi(source, top, previous, cache, resolveNode) {
     // Cache only leaf inputs, never factories or callbacks. The next cache is
     // bounded by this render, so disappearing IDs do not accumulate in memory.
     const cached = cache && cache[id];
+    // A group or spacer with the same ID and dimensions has no painted leaf coordinates.
+    if (!cached) stablePlacement = false;
     let matched = !!cached && !cached.grid && cached.input !== null &&
       cached.availableWidth === w && cached.node.interactive === interactive;
     let keyCount = 0;
     for (const key in raw) {
       if (key === 'onPress' || key === 'onChange' || LEAF_EVENT_FIELDS.has(key)) continue;
       keyCount += 1;
-      if (matched && raw[key] !== cached.input[key]) matched = false;
+      if (matched) {
+        const value = raw[key];
+        // An explicit undefined can replace a different option without changing the key count.
+        if (value !== cached.input[key] || (value === undefined && !Object.prototype.hasOwnProperty.call(cached.input, key))) matched = false;
+      }
     }
     if (matched && keyCount === cached.keyCount) {
       nextCache[id] = cached;

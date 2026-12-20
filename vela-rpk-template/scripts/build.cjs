@@ -2,10 +2,13 @@ const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const {createStage, compileStage, removeStage, targetName} = require('../../vela-quickapp/scripts/device-build.cjs');
+const {createStage, compileStage, removeStage} = require('../../vela-quickapp/scripts/device-build.cjs');
 const {exportTemplate} = require('./export-template.cjs');
 const args = process.argv.slice(2);
-if (args.length && (args.length !== 2 || args[0] !== '--target')) throw new Error('Usage: build.cjs [--target bandpro|redmi-watch5]');
+const templateDevices = ['bandpro', 'redmi-watch5'];
+if (args.length && (args.length !== 2 || args[0] !== '--target' || !templateDevices.includes(args[1]))) {
+  throw new Error('Usage: build.cjs [--target bandpro|redmi-watch5]');
+}
 
 function useSystemFont(stage) {
   const src = path.join(stage, 'src');
@@ -23,7 +26,7 @@ function useSystemFont(stage) {
 
 (async () => {
   execFileSync(process.execPath, [path.join(__dirname, 'sync-runtime.cjs')], {cwd:root, stdio:'inherit'});
-  const devices = args.length ? [targetName(args[1])] : ['bandpro', 'redmi-watch5'];
+  const devices = args.length ? [args[1]] : templateDevices;
   for (const device of devices) {
     for (const font of ['bundled', 'system']) {
       const context = createStage(root, device);

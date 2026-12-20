@@ -1,6 +1,6 @@
 {
   "name": "JSLab",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "",
   "engines": {
     "node": ">=22.13"
@@ -12,8 +12,10 @@
     "release:community": "node scripts/release-community.cjs",
     "build:bandpro": "node scripts/build-target.cjs --target bandpro --mode build",
     "build:watch5": "node scripts/build-target.cjs --target redmi-watch5 --mode build",
+    "build:band10": "node scripts/build-target.cjs --target band10 --mode build",
     "release:bandpro": "node scripts/build-target.cjs --target bandpro",
     "release:watch5": "node scripts/build-target.cjs --target redmi-watch5",
+    "release:band10": "node scripts/build-target.cjs --target band10",
     "release:community:watch5": "node scripts/release-community.cjs --target redmi-watch5",
     "watch": "aiot watch --open-nuttx",
     "lint": "eslint --format codeframe --ext .ux,.js src/",

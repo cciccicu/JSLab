@@ -1,0 +1,34 @@
+@import "../../../common/styles/band10-chrome.css";
+@font-face { font-family:'JSLabActive'; src:url('/common/fonts/active.ttf'); font-weight:normal; font-style:normal; }
+.ui-text, .control-label, .control-detail, .value-label, .value-text,
+.title-text, .title-marquee, .console-log, .console-error, .error-text { font-family:JSLabActive; }
+.page { width:212px; height:520px; overflow:hidden; background-color:#000000; }
+.content { width:212px; height:520px; flex-direction:column; }
+.content-inner { width:212px; flex-shrink:0; }
+.node-wrap { position:absolute; flex-direction:column; justify-content:center; align-items:center; overflow:hidden; }
+.ui-image { flex-shrink:0; }
+.ui-text { width:100%; flex-shrink:0; text-overflow:ellipsis; }
+.node-button { padding:0px 5px; flex-direction:row; }
+.node-switch { padding:12px 10px; flex-direction:row; justify-content:flex-start; }
+.node-slider, .node-progress { padding:12px 10px; align-items:flex-start; }
+.control-copy { flex-direction:column; flex-shrink:0; }
+.control-label { flex-shrink:0; font-size:14.5px; line-height:21px; font-weight:bold; lines:1; text-overflow:ellipsis; }
+.control-detail { flex-shrink:0; font-size:14px; line-height:21px; lines:2; text-overflow:ellipsis; }
+.ui-switch { width:42.9px; flex-shrink:0; margin-left:5px; }
+.value-header { height:30.3px; flex-shrink:0; flex-direction:row; align-items:center; }
+.value-label { flex:1; min-width:0px; font-size:14.5px; line-height:21px; font-weight:bold; lines:1; text-overflow:ellipsis; }
+.value-text { flex-shrink:0; font-size:14px; line-height:21px; font-weight:bold; margin-left:3.8px; }
+.ui-slider { flex-shrink:0; margin-top:8.7px; padding-left:0px; padding-right:0px; }
+.ui-progress { flex-shrink:0; margin-top:13px; stroke-width:12px; }
+.empty-card, .error-card { position:absolute; left:12px; width:188px; padding:12px 10px; border-radius:20.2px; background-color:#24262a; flex-direction:column; }
+.empty-title, .error-title { color:#ffffff; font-size:18px; line-height:26px; font-weight:bold; }
+.empty-detail { color:#999999; font-size:14px; line-height:21px; margin-top:6.5px; }
+.error-card { background-color:#3a2020; }
+.error-title, .error-text { color:#f48771; }
+.error-text { font-size:14px; line-height:21px; margin-top:8.7px; }
+.title-text { font-size:14px; }
+.btn { position:absolute; }
+.console-content { position:absolute; top:108px; left:12px; width:188px; height:412px; padding:8px 10px 78px; flex-direction:column; }
+.console-log { width:168px; font-size:14px; line-height:21px; color:#0d6eff; flex-shrink:0; }
+.console-hint { width:168px; font-size:14px; line-height:21px; color:#999999; flex-shrink:0; margin-bottom:13px; }
+.console-error { width:168px; font-size:14px; line-height:21px; color:#f48771; flex-shrink:0; margin-top:13px; }

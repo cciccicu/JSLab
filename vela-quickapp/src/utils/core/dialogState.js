@@ -25,10 +25,10 @@ function normalize(type, source) {
     data.value = o.value == null ? '' : String(o.value);
     data.placeholder = String(o.placeholder || '请输入内容').slice(0, 80);
     data.language = o.language === 'cn' ? 'cn' : 'en';
-    data.maxLength = integer(o.maxLength, 64, DIALOG_LIMITS.textCharacters);
-    data.minLength = integer(o.minLength, data.required ? 1 : 0, data.maxLength);
-    if (data.minLength > data.maxLength) throw failure('DIALOG_INVALID', '最小长度超过最大长度');
-    if (data.value.length > data.maxLength) throw failure('DIALOG_INVALID', '初始文本超过最大长度');
+    data.maxLength = o.maxLength === null ? null : integer(o.maxLength, 64, DIALOG_LIMITS.textCharacters);
+    data.minLength = integer(o.minLength, data.required ? 1 : 0, data.maxLength ?? DIALOG_LIMITS.textCharacters);
+    if (data.maxLength !== null && data.minLength > data.maxLength) throw failure('DIALOG_INVALID', '最小长度超过最大长度');
+    if (data.maxLength !== null && data.value.length > data.maxLength) throw failure('DIALOG_INVALID', '初始文本超过最大长度');
   }
   if (type === 'number') {
     ['min', 'max'].forEach(key => { if (o[key] !== undefined) { if (typeof o[key] !== 'number' || !isFinite(o[key])) throw failure('DIALOG_INVALID', '数值范围无效'); data[key] = o[key]; } });

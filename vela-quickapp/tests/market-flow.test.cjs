@@ -72,8 +72,9 @@ test('returning from submission opens my publications and removes a search that 
   app.marketRefreshNeeded = true;
   app.marketSubmissionResult = { marketId: 4, status: 'rejected', statusText: '已拒绝' };
   const calls = [];
-  app.getCloudClients = () => ({ marketClient: { listMarketScripts: async (query, mine) => {
-    calls.push({ query, mine }); return [{ id: 4, status: 'rejected', statusText: '已拒绝' }];
+  app.getCloudClients = () => ({ marketClient: { listMarketScripts: async (query, mine, { limit, cursor }) => {
+    calls.push({ query, mine, limit, cursor });
+    return { scripts: [{ id: 4, status: 'rejected', statusText: '已拒绝' }], nextCursor: '' };
   } } });
   page.onShow();
   await flush();
@@ -81,7 +82,7 @@ test('returning from submission opens my publications and removes a search that 
   assert.equal(page.query, '');
   assert.equal(page.statusText, '已拒绝');
   assert.equal(app.marketSubmissionResult, null);
-  assert.deepEqual(calls, [{ query: '', mine: true }]);
+  assert.deepEqual(calls, [{ query: '', mine: true, limit: 10, cursor: '' }]);
   page.onDestroy();
 });
 
@@ -92,7 +93,7 @@ test('handset pending reviews refresh only after an explicit refresh action', as
   let calls = 0;
   app.getCloudClients = () => ({ marketClient: { listMarketScripts: async () => {
     calls++;
-    return [{ id: 1, status: calls === 1 ? 'pending' : 'published' }];
+    return { scripts: [{ id: 1, status: calls === 1 ? 'pending' : 'published' }], nextCursor: '' };
   } } });
   page.onShow();
   await flush();

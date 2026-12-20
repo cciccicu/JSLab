@@ -1,0 +1,71 @@
+@import "./band10-chrome.css";
+
+.page { width:212px; height:520px; background-color:#000000; overflow:hidden; flex-direction:column; }
+.topbar-bg { height:116px; }
+.time-text { line-height:22px; }
+.title-text { left:50px; top:36px; width:112px; line-height:23px; }
+.btn-back, .btn-confirm { top:62px; }
+.body {
+  position:absolute; left:12px; top:116px; width:188px; height:404px;
+  padding:8px 10px 0px; flex-direction:column;
+}
+.message { width:168px; font-size:17px; line-height:25px; color:#ffffff; flex-shrink:0; }
+.footer-spacer { width:100%; height:119px; flex-shrink:0; }
+
+.action { width:76px; height:54px; background-color:#262626; border-radius:15px; justify-content:center; align-items:center; }
+.action-compact { width:58px; }
+.dialog-arc-single { left:57px; bottom:23px; width:98px; }
+.dialog-arc-two-first, .dialog-arc-two-second { bottom:46px; }
+.dialog-arc-two-first { left:29px; }
+.dialog-arc-two-second { left:107px; }
+.dialog-arc-three-first, .dialog-arc-three-third { bottom:57px; }
+.dialog-arc-three-first { left:18px; }
+.dialog-arc-three-second { left:77px; bottom:23px; }
+.dialog-arc-three-third { left:136px; }
+.primary { background-color:#0d6eff; }
+.action-text {
+  width:76px; font-size:16px; line-height:22px; color:#ffffff; font-weight:bold;
+  text-align:center; lines:2; text-overflow:ellipsis;
+}
+.action-text-compact { width:54px; font-size:14px; line-height:19px; }
+
+.input-card {
+  position:absolute; left:12px; top:116px; width:188px; height:132px;
+  padding:8px 10px; flex-direction:column; background-color:#262626;
+  border-radius:16px; flex-shrink:0;
+}
+.note { width:168px; font-size:14px; line-height:20px; color:#b0b0b0; font-weight:bold; flex-shrink:0; lines:1; text-overflow:ellipsis; }
+.input-field {
+  width:168px; height:38px; padding:0px 8px; border-radius:10px;
+  background-color:#141414; align-items:center; flex-shrink:0;
+}
+.input-value { width:152px; height:38px; font-size:16px; line-height:38px; color:#ffffff; lines:1; text-overflow:ellipsis; flex-shrink:0; }
+.number-value { width:168px; height:36px; line-height:36px; font-size:24px; font-weight:bold; text-align:center; }
+.edit-actions { width:168px; height:40px; margin-top:4px; flex-direction:row; align-items:center; justify-content:space-between; }
+.edit-key { width:38px; height:40px; line-height:40px; color:#ffffff; text-align:center; font-size:16px; background-color:#141414; border-radius:10px; }
+.count { font-size:13px; color:#b0b0b0; width:48px; text-align:center; }
+
+.keys { position:absolute; left:16px; top:218px; width:180px; flex-direction:column; }
+.key-row { width:180px; height:42px; margin-bottom:6px; flex-direction:row; justify-content:space-between; }
+.key {
+  width:56px; height:42px; font-size:20px; line-height:42px; font-weight:bold;
+  text-align:center; color:#ffffff; background-color:#262626; border-radius:13px;
+}
+
+.choices { position:absolute; left:12px; top:116px; width:188px; height:326px; flex-direction:column; }
+.choices-note { width:188px; padding:6px 10px 10px; flex-direction:column; flex-shrink:0; }
+.choice-message { width:168px; font-size:14px; line-height:21px; color:#b0b0b0; text-align:center; flex-shrink:0; lines:4; text-overflow:ellipsis; }
+.selected-count { width:168px; font-size:14px; line-height:21px; color:#b0b0b0; text-align:center; flex-shrink:0; }
+.item {
+  width:188px; height:76px; padding:10px; margin-bottom:8px; background-color:#262626;
+  border-radius:16px; flex-shrink:0; flex-direction:row; align-items:center; justify-content:space-between;
+}
+.item-described { height:112px; }
+.item-selected { background-color:#0d6eff; }
+.item-disabled { background-color:#303030; }
+.item-copy { width:132px; flex-direction:column; flex-shrink:0; }
+.label { width:132px; font-size:17px; line-height:24px; font-weight:bold; color:#ffffff; lines:2; text-overflow:ellipsis; }
+.description { width:132px; font-size:14px; line-height:20px; color:#ffffff; lines:2; text-overflow:ellipsis; }
+.check-icon { width:28px; height:28px; flex-shrink:0; }
+.disabled { color:#8c8c8c; }
+.error { color:#f48771; }

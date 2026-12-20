@@ -1,0 +1,15 @@
+@import "../../../common/styles/band10-chrome.css";
+@import "../../../common/styles/network-loading.css";
+.page { width:212px; height:520px; background-color:#000000; overflow:hidden; }
+.scroll { position:absolute; left:0px; top:0px; width:212px; height:520px; padding:116px 12px 78px; flex-direction:column; }
+.item { width:188px; height:96px; padding:12px 10px; margin-bottom:8px; background-color:#262626; border-radius:16px; flex-direction:column; flex-shrink:0; justify-content:space-between; }
+.status-item { background-color:#1f3045; }
+.prompt-item { height:110px; }
+.item-title { width:168px; font-size:18px; line-height:26px; font-weight:bold; color:#ffffff; text-overflow:ellipsis; lines:1; }
+.item-description { width:168px; font-size:14px; line-height:21px; color:rgba(255,255,255,0.68); text-overflow:ellipsis; lines:2; }
+.action { justify-content:center; }
+.primary { background-color:#0D6EFF; }
+.disabled-item { background-color:#303030; }
+.action-text { width:168px; font-size:18px; line-height:26px; font-weight:bold; color:#ffffff; text-align:center; lines:2; text-overflow:ellipsis; }
+.disabled-text { color:#8c8c8c; }
+.retention-note { width:188px; padding:4px 8px 0; font-size:13px; line-height:19px; color:rgba(255,255,255,0.48); text-align:center; }

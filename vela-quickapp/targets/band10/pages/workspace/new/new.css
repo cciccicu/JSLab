@@ -1,0 +1,82 @@
+@import "../../../common/styles/band10-chrome.css";
+
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 0px;
+  overflow: hidden;
+}
+
+/* 顶部 */
+
+.btn {
+  position: absolute;
+}
+
+.disabled-icon {
+  background-color: #303030;
+  border-radius: 16px;
+}
+
+/* 创建流程字段 */
+.field-group {
+  position: absolute;
+  left: 12px;
+  width: 188px;
+  height: 68px;
+}
+
+.filename-field { top:112px; }
+.template-field { top:186px; }
+
+.label {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 188px;
+  height: 22px;
+  line-height: 22px;
+  font-size: 14px;
+  color: rgba(255,255,255,0.8);
+  font-weight: bold;
+}
+
+.input-box {
+  position: absolute;
+  left: 0px;
+  top: 26px;
+  width: 188px;
+  height: 42px;
+  background-color: #262626;
+  border-radius: 16px;
+  padding: 0px 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.input-text {
+  position: absolute;
+  left: 10px;
+  top: 0px;
+  width: 168px;
+  height: 42px;
+  line-height: 42px;
+  font-size: 15.1px;
+  color: white;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.picker {
+  position: absolute;
+  left: 0px;
+  top: 26px;
+  width: 188px;
+  height: 42px;
+  background-color: #262626;
+  border-radius: 16px;
+  padding: 0px 10px;
+}

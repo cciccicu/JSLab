@@ -6,9 +6,9 @@
         @click="selectFile(index)" type="nook">
         <text class="itemtext">{{file.name}}</text>
         <text class="itemmeta">大小：{{file.sizeText}}</text>
-        <text class="itemmeta">最终修改日期：{{file.modifiedText}}</text>
+        <text class="itemmeta">{{file.modifiedText}}</text>
       </list-item>
-      <list-item type="footer-spacer" class="footer-spacer"></list-item>
+      <list-item type="footer-spacer" class="footer-spacer {{selectedFileIndex !== -1 ? 'footer-spacer-selected' : ''}}"></list-item>
     </list>
 
     <img if="{{fileListReady && !fileListError && fileList.length == 0}}" src="/common/images/empty.png" class="empty-img" />
@@ -22,13 +22,13 @@
     <img static src="/common/images/more.png" class="header-right btn" @click="routerTo('settings')" />
 
     <!-- 底部按钮根据选择状态显示 -->
-    <img if="{{selectedFileIndex === -1}}" src="/common/images/market.png" class="footer-left btn" @click="routerTo('toolsMarket')"/>
-    <img if="{{selectedFileIndex === -1}}" src="/common/images/cloud.png" class="footer-center btn" @click="routerTo('settingsCloudFiles')"/>
-    <img if="{{selectedFileIndex === -1}}" src="/common/images/add.png" class="footer-right btn" @click="routerTo('newFile')"/>
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/run.png" class="footer-left btn {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="runSelected"/>
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/upload.png" class="footer-second btn {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="uploadSelected"/>
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/edit.png" class="footer-third btn {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="editSelected"/>
-    <img if="{{selectedFileIndex !== -1}}" src="/common/images/delete.png" class="footer-right btn {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="handleDeleteClick"/>
+    <img if="{{selectedFileIndex === -1}}" src="/common/images/market.png" class="footer-left btn footer-arc-button footer-arc-three-first" @click="routerTo('toolsMarket')"/>
+    <img if="{{selectedFileIndex === -1}}" src="/common/images/cloud.png" class="footer-center btn footer-arc-button footer-arc-three-second" @click="routerTo('settingsCloudFiles')"/>
+    <img if="{{selectedFileIndex === -1}}" src="/common/images/add.png" class="footer-right btn footer-arc-button footer-arc-three-third" @click="routerTo('newFile')"/>
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/run.png" class="footer-left btn footer-arc-button footer-arc-four-first {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="runSelected"/>
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/upload.png" class="footer-second btn footer-arc-button footer-arc-four-second {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="uploadSelected"/>
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/edit.png" class="footer-third btn footer-arc-button footer-arc-four-third {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="editSelected"/>
+    <img if="{{selectedFileIndex !== -1}}" src="/common/images/delete.png" class="footer-right btn footer-arc-button footer-arc-four-fourth {{fileActionBusy || cloudBusy ? 'disabled-icon' : ''}}" @click="handleDeleteClick"/>
 
     <div if="{{networkStatus}}" class="network-shade" @click="loadingTap">
       <div class="network-dialog">
@@ -42,6 +42,7 @@
 
 <script>
 import app from '@system.app';
+import { SCREEN } from '../../utils/core/screen.js';
 import { push } from '../../utils/core/routeManager.js';
 import { showToast, vibrate } from '../../utils/core/uiFeedback.js';
 import { getCurrentClock, startPageClock, stopPageClock } from '../../utils/core/time.js';
@@ -167,7 +168,7 @@ export default {
       if (!this.pageActive || requestId !== this.fileListRequestId) return;
       this.fileList = fileList.map(fileInfo => Object.assign({}, fileInfo, {
         sizeText: formatFileSize(fileInfo.size),
-        modifiedText: formatModifiedDate(fileInfo.lastModifiedTime)
+        modifiedText: (SCREEN.id === 'band10' ? '修改：' : '最终修改日期：') + formatModifiedDate(fileInfo.lastModifiedTime)
       }));
       this.selectedFileIndex = selectedName ? this.fileList.findIndex(fileInfo => fileInfo.name === selectedName) : -1;
       this.fileListReady = true;

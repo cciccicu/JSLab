@@ -1,0 +1,20 @@
+@import "../../../common/styles/band10-chrome.css";
+@import "../../../common/styles/network-loading.css";
+.page { width:212px; height:520px; background-color:#000000; overflow:hidden; }
+.scroll { position:absolute; left:0px; top:0px; width:212px; height:520px; padding:116px 12px 78px; flex-direction:column; }
+.item { width:100%; height:96px; padding:12px 10px; margin-bottom:8px; border-radius:16px; background-color:#262626; flex-direction:column; flex-shrink:0; min-height:96px; }
+.status-item { justify-content:space-between; }
+.item-title { width:100%; font-size:18px; line-height:26px; color:#ffffff; font-weight:bold; text-overflow:ellipsis; lines:1; }
+.item-description { width:100%; font-size:14px; line-height:21px; color:rgba(255,255,255,0.6); text-overflow:ellipsis; lines:2; }
+.action { justify-content:center; }
+.danger { background-color:#542020; }
+.disabled-item { background-color:#303030; }
+.error-item { background-color:#542020; justify-content:center; }
+.pairing-card { width:100%; min-height:258px; padding:12px 10px; margin-bottom:8px; border-radius:15.1px; background-color:#ffffff; align-items:center; flex-direction:column; flex-shrink:0; }
+.pairing-qr { width:128px; height:128px; flex-shrink:0; color:#000000; background-color:#ffffff; }
+.pairing-code { margin-top:6.5px; font-size:18px; line-height:26px; color:#000000; font-weight:bold; letter-spacing:1.3px; }
+.pairing-status { width:100%; margin-top:4.3px; font-size:14px; line-height:21px; color:#333333; text-align:center; lines:-1; flex-shrink:0; }
+.pairing-cancel { width:100%; height:44px; margin-top:4.3px; justify-content:center; align-items:center; }
+.pairing-cancel-text { font-size:15.1px; line-height:21px; color:#b42318; font-weight:bold; text-align:center; }
+.action-text { width:100%; font-size:18px; line-height:26px; color:#ffffff; font-weight:bold; text-align:center; }
+.disabled-text { color:#8c8c8c; }

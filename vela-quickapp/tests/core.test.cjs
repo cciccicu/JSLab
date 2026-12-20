@@ -272,7 +272,9 @@ test("dialogState", async () => {
     const owner = {}, otherOwner = {};
     const cases = [
       ['alert', {}, null], ['confirm', { secondaryText: '另存' }, null],
-      ['text', { value: '初值' }, '新值'], ['number', { value: 3 }, 5],
+      ['text', { value: '初值' }, '新值'],
+      ['text', { value: '长'.repeat(8001), maxLength: null }, '结果'.repeat(8001)],
+      ['number', { value: 3 }, 5],
       ['select', { items: [{ label: '运行', value: 'run' }] }, 'run']
     ];
     for (const [type, options, value] of cases) {
@@ -281,6 +283,7 @@ test("dialogState", async () => {
       assert.equal(pageCopy.getDialog(pageType, route.dialogId), null);
       const data = app.getDialog(pageType, route.dialogId);
       assert.ok(data, type + ' must be readable from the app instance');
+      if (type === 'text') assert.equal(data.maxLength, options.maxLength === null ? null : 64);
       assert.equal(app.getDialog(pageType, 'stale-id'), null);
       assert.equal(app.deliverDialog(owner), false, 'opening is not a completed result');
       await assert.rejects(app.openDialog('alert', {}, otherOwner), { code: 'DIALOG_BUSY' });

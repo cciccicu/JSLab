@@ -18,8 +18,8 @@
         <text class="meta">下载 {{script.downloadCount}} · 点赞 {{script.likeCount}}</text>
         <text class="meta {{busy ? 'disabled-text' : ''}}">{{mine ? script.statusText : '点击选择后操作'}}</text>
       </div>
-      <div if="{{shownCount < scripts.length}}" class="item load-more" @click="loadMore">
-        <text class="load-more-text">显示更多（{{shownCount}}/{{scripts.length}}）</text>
+      <div if="{{shownCount < scripts.length || nextCursor}}" class="item load-more" @click="loadMore">
+        <text class="load-more-text">显示更多（已加载 {{shownCount}} 条）</text>
       </div>
       <div class="footer-spacer"></div>
     </scroll>
@@ -41,14 +41,14 @@
     <text class="heading">JS 市场</text>
     <img static src="/common/images/back.png" class="back" @click="goBack" />
     <img src="/common/images/upload.png" class="upload {{loading || busy ? 'disabled-icon' : ''}}" @click="upload" />
-    <div if="{{selectedScriptIndex !== -1}}" class="actions">
-      <img src="/common/images/market-view.png" class="action {{mine && visibleScripts[selectedScriptIndex].canLike ? 'action-compact' : ''}}" @click="viewSelected" />
-      <img src="/common/images/download.png" class="action {{mine && visibleScripts[selectedScriptIndex].canLike ? 'action-compact' : ''}}" @click="downloadSelected" />
-      <img if="{{visibleScripts[selectedScriptIndex].canLike && !visibleScripts[selectedScriptIndex].liked}}" src="/common/images/market-like.png" class="action {{mine ? 'action-compact' : ''}}" @click="likeSelected" />
-      <img if="{{visibleScripts[selectedScriptIndex].canLike && visibleScripts[selectedScriptIndex].liked}}" src="/common/images/market-liked.png" class="action {{mine ? 'action-compact' : ''}}" @click="likeSelected" />
-      <img if="{{mine}}" src="/common/images/delete.png" class="action {{visibleScripts[selectedScriptIndex].canLike ? 'action-compact' : ''}}" @click="deleteSelected" />
-      <img if="{{mine}}" src="/common/images/upload.png" class="action {{visibleScripts[selectedScriptIndex].canLike ? 'action-compact' : ''}}" @click="reuploadSelected" />
-      <img if="{{!mine}}" src="/common/images/market-report.png" class="action" @click="reportSelected" />
+    <div if="{{selectedScriptIndex !== -1}}" class="actions footer-arc-group">
+      <img src="/common/images/market-view.png" class="action footer-arc-button {{mine && visibleScripts[selectedScriptIndex].canLike ? 'action-compact footer-arc-five-first' : mine || visibleScripts[selectedScriptIndex].canLike ? 'footer-arc-four-first' : 'footer-arc-three-first'}}" @click="viewSelected" />
+      <img src="/common/images/download.png" class="action footer-arc-button {{mine && visibleScripts[selectedScriptIndex].canLike ? 'action-compact footer-arc-five-second' : mine || visibleScripts[selectedScriptIndex].canLike ? 'footer-arc-four-second' : 'footer-arc-three-second'}}" @click="downloadSelected" />
+      <img if="{{visibleScripts[selectedScriptIndex].canLike && !visibleScripts[selectedScriptIndex].liked}}" src="/common/images/market-like.png" class="action footer-arc-button {{mine ? 'action-compact footer-arc-five-third' : 'footer-arc-four-third'}}" @click="likeSelected" />
+      <img if="{{visibleScripts[selectedScriptIndex].canLike && visibleScripts[selectedScriptIndex].liked}}" src="/common/images/market-liked.png" class="action footer-arc-button {{mine ? 'action-compact footer-arc-five-third' : 'footer-arc-four-third'}}" @click="likeSelected" />
+      <img if="{{mine}}" src="/common/images/delete.png" class="action footer-arc-button {{visibleScripts[selectedScriptIndex].canLike ? 'action-compact footer-arc-five-fourth' : 'footer-arc-four-third'}}" @click="deleteSelected" />
+      <img if="{{mine}}" src="/common/images/upload.png" class="action footer-arc-button {{visibleScripts[selectedScriptIndex].canLike ? 'action-compact footer-arc-five-fifth' : 'footer-arc-four-fourth'}}" @click="reuploadSelected" />
+      <img if="{{!mine}}" src="/common/images/market-report.png" class="action footer-arc-button {{visibleScripts[selectedScriptIndex].canLike ? 'footer-arc-four-fourth' : 'footer-arc-three-third'}}" @click="reportSelected" />
     </div>
     <div if="{{networkStatus}}" class="network-shade" @click="loadingTap">
       <div class="network-dialog">
@@ -74,6 +74,7 @@ export default {
     scripts: [],
     visibleScripts: [],
     shownCount: 0,
+    nextCursor: '',
     loading: false,
     busy: false,
     networkStatus: '',
@@ -132,44 +133,67 @@ export default {
     this.scripts = [];
     this.visibleScripts = [];
     this.shownCount = 0;
+    this.nextCursor = '';
     this.selectedScriptIndex = -1;
   },
   load() {
     if (this.loading || this.busy) return;
-    this.loading = true;
     this.clearResults();
     this.statusText = '正在加载...';
-    startNetworkFeedback(this, '正在读取 JS 市场');
-    this.$app.$def.getCloudClients().marketClient.listMarketScripts(this.query, this.mine).then(scripts => {
+    return this.loadPage();
+  },
+  async loadPage(cursor = '') {
+    this.loading = true;
+    const action = cursor ? '读取更多脚本' : '读取 JS 市场';
+    startNetworkFeedback(this, '正在' + action);
+    try {
+      const page = await this.$app.$def.getCloudClients().marketClient.listMarketScripts(
+        this.query, this.mine, { limit: PAGE_SIZE, cursor }
+      );
       if (!this.pageActive) return;
-      this.applyScripts(scripts);
-    }).catch(error => {
+      this.applyScripts(page, Boolean(cursor));
+    } catch (error) {
       if (!this.pageActive) return;
       console.error('Failed to load JS market:', error);
-      this.clearResults();
-      this.statusText = errorMessage(error, '读取 JS 市场', { codeFirst: true }) + '，点刷新按钮重试';
-    }).then(() => {
+      const message = errorMessage(error, action, { codeFirst: true });
+      if (cursor) {
+        showToast(message);
+      } else {
+        this.clearResults();
+        this.statusText = message + '，点刷新按钮重试';
+      }
+    } finally {
       if (this.pageActive) {
         this.loading = false;
         stopNetworkFeedback(this);
       }
-    });
+    }
   },
-  applyScripts(scripts) {
-    this.scripts = Array.isArray(scripts) ? scripts.map(script => Object.assign({}, script, {
+  applyScripts({ scripts, nextCursor }, append) {
+    const incoming = scripts.map(script => Object.assign({}, script, {
       canLike: script.publishedStatus === 'published' || script.status === 'published',
       statusText: script.statusText || { pending: '待审核', published: '已发布', rejected: '已拒绝', draft: '草稿' }[script.status] || '状态未知'
-    })) : [];
-    this.shownCount = Math.min(PAGE_SIZE, this.scripts.length);
-    this.visibleScripts = this.scripts.slice(0, this.shownCount);
+    }));
+    if (append) {
+      const ids = new Set(this.scripts.map(script => String(script.id)));
+      this.scripts = this.scripts.concat(incoming.filter(script => !ids.has(String(script.id))));
+    } else {
+      this.scripts = incoming;
+    }
+    this.nextCursor = nextCursor;
+    this.revealScripts();
     const submitted = this.scripts.find(script => Number(script.id) === this.submittedMarketId);
     if (this.submittedMarketId) this.submissionNotice = submitted ? submitted.statusText : '';
     this.statusText = this.scripts.length === 0 ? this.mine ? '暂无自己的发布' : '暂无可用脚本' : this.mine ? this.submissionNotice || '' : '';
   },
-  loadMore() {
-    if (this.loading || this.busy) return;
+  revealScripts() {
     this.shownCount = Math.min(this.shownCount + PAGE_SIZE, this.scripts.length);
     this.visibleScripts = this.scripts.slice(0, this.shownCount);
+  },
+  loadMore() {
+    if (this.loading || this.busy) return;
+    if (this.shownCount < this.scripts.length) return this.revealScripts();
+    if (this.nextCursor) return this.loadPage(this.nextCursor);
   },
   toggleMode() {
     if (this.loading || this.busy) return;
@@ -186,7 +210,8 @@ export default {
     if (this.loading || this.busy) return;
     this.$app.$def.openDialog('text', {
       title: '搜索市场',
-      value: this.query
+      value: this.query,
+      maxLength: null
     }, this).then(result => {
       if (result.action === "confirm") {
         const value = result.value;

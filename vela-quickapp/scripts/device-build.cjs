@@ -3,7 +3,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const appRoot = path.resolve(__dirname, '..');
-const targets = { bandpro: { width:336, height:480 }, 'redmi-watch5': { width:432, height:514 } };
+const targets = { bandpro: { width:336, height:480 }, 'redmi-watch5': { width:432, height:514 }, band10: { width:212, height:520 } };
 function targetName(value = 'bandpro') {
   if (!Object.hasOwn(targets, value)) throw new Error('Unsupported device target: ' + value);
   return value;
@@ -26,9 +26,13 @@ function applyTarget(stage, target, project = appRoot) {
       const overlay = path.join(owner, 'targets', target);
       if (!fs.existsSync(overlay)) continue;
       for (const file of files(overlay)) {
-        const destination = path.join(stage, 'src', path.relative(overlay, file));
+        const relative = path.relative(overlay, file);
+        const destination = path.join(stage, 'src', relative);
         // Template builds include only their own routes and resources.
-        if (fs.existsSync(destination)) fs.copyFileSync(file, destination);
+        const band10Chrome = target === 'band10' && relative === path.join('common', 'styles', 'band10-chrome.css');
+        if (fs.existsSync(destination) || (band10Chrome && fs.existsSync(path.dirname(destination)))) {
+          fs.copyFileSync(file, destination);
+        }
       }
     }
   }
@@ -83,8 +87,8 @@ function buildApp({target = 'bandpro', community = false, mode = 'release', jsc 
     fs.mkdirSync(archive, {recursive:true});
     const packages = fs.readdirSync(path.join(context.stage, 'dist')).filter(name => name.endsWith('.rpk'));
     if (packages.length !== 1) throw new Error('Expected one device RPK');
-    const device = target === 'bandpro' ? '-Pro' : '-RW';
-    const name = 'JSLab-' + (community ? 'Community' : 'Full') + device + '-' + context.manifest.versionName + (mode === 'build' ? '-debug' : '') + '.rpk';
+    const device = { bandpro: 'Pro', 'redmi-watch5': 'RW', band10: 'Band10' }[target];
+    const name = 'JSLab-' + (community ? 'Community' : 'Full') + '-' + device + '-' + context.manifest.versionName + (mode === 'build' ? '-debug' : '') + '.rpk';
     const output = path.join(archive, name);
     fs.copyFileSync(path.join(context.stage, 'dist', packages[0]), output);
     const compiled = path.join(archive, 'device-builds', target + '-' + (community ? 'community' : 'full') + '-' + context.manifest.versionName + (mode === 'build' ? '-debug' : ''));

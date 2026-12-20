@@ -1,0 +1,78 @@
+/* Shared chrome for the 212 × 520 capsule screen. */
+.topbar-bg, .topbar, .header, .header-img {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 108px;
+}
+
+.time-text, .time {
+  position: absolute;
+  left: 61px;
+  top: 13px;
+  width: 90px;
+  line-height: 26px;
+  font-size: 16px;
+  font-weight: bold;
+  color: rgba(255,255,255,0.68);
+  text-align: center;
+}
+
+.title-text, .title-marquee, .heading, .title {
+  position: absolute;
+  left: 71px;
+  top: 55px;
+  width: 70px;
+  line-height: 40px;
+  font-size: 17px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.back, .back-button, .btn-back, .btn-left-top, .top-left, .header-left,
+.upload, .confirm, .btn-confirm, .btn-right-top, .top-right, .header-right {
+  position: absolute;
+  top: 55px;
+  width: 48px;
+  height: 48px;
+}
+
+.back, .back-button, .btn-back, .btn-left-top, .top-left, .header-left { left: 22px; }
+.upload, .confirm, .btn-confirm, .btn-right-top, .top-right, .header-right { left: 142px; }
+
+/* Bottom offsets let both page-level and grouped actions reuse the same positions. */
+.footer-arc-group { position:absolute; left:0px; bottom:0px; width:212px; height:124px; }
+.footer-arc-button { position:absolute; width:52px; height:52px; }
+
+.footer-arc-center, .footer-arc-three-second { left:78px; bottom:18px; width:56px; height:56px; }
+.footer-arc-two-first, .footer-arc-two-second { bottom:25px; width:56px; height:56px; }
+.footer-arc-two-first { left:48px; }
+.footer-arc-two-second { left:108px; }
+
+.footer-arc-three-first, .footer-arc-three-third { bottom:47px; }
+.footer-arc-three-first { left:25px; }
+.footer-arc-three-third { left:135px; }
+
+/* The circular icons can sit closer to the cap than their transparent corners. */
+.footer-arc-four-first, .footer-arc-four-second, .footer-arc-four-third, .footer-arc-four-fourth { width:46px; height:46px; }
+.footer-arc-four-first, .footer-arc-four-fourth { bottom:44px; }
+.footer-arc-four-second, .footer-arc-four-third { bottom:21px; }
+.footer-arc-four-first { left:11px; }
+.footer-arc-four-second { left:57px; }
+.footer-arc-four-third { left:109px; }
+.footer-arc-four-fourth { left:155px; }
+
+.footer-arc-five-first, .footer-arc-five-second, .footer-arc-five-third,
+.footer-arc-five-fourth, .footer-arc-five-fifth { width:44px; height:44px; }
+.footer-arc-five-first, .footer-arc-five-fifth { bottom:80px; }
+.footer-arc-five-second, .footer-arc-five-fourth { bottom:33px; }
+.footer-arc-five-third { bottom:18px; }
+.footer-arc-five-first { left:16px; }
+.footer-arc-five-second { left:38px; }
+.footer-arc-five-third { left:84px; }
+.footer-arc-five-fourth { left:130px; }
+.footer-arc-five-fifth { left:152px; }

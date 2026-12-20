@@ -53,7 +53,7 @@ export function chooseServer(owner, force) {
         title: '服务器地址',
         message: '第三方服务器会处理脚本与账户数据，请输入可信的 HTTPS 地址。',
         value: current && current !== OFFICIAL_ORIGIN ? current : 'https://',
-        maxLength: 256,
+        maxLength: null,
         required: true
       }, owner).then(result => {
         if (result.action !== 'confirm') return false;

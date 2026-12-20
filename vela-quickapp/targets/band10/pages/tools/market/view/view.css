@@ -1,0 +1,101 @@
+@import "../../../../common/styles/band10-chrome.css";
+
+@import "../../../../common/styles/network-loading.css";
+
+@font-face {
+  font-family: 'JSLabActive';
+  src: url('/common/fonts/active.ttf');
+  font-weight: normal;
+  font-style: normal;
+}
+
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+  overflow: hidden;
+}
+
+.body {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+  padding: 116px 12px 0px;
+  flex-direction: column;
+}
+
+.status-card, .source-card, .code-card {
+  width: 188px;
+  padding: 12px 10px;
+  margin-bottom: 8px;
+  border-radius: 16px;
+  background-color: #262626;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.status-card {
+  min-height: 92px;
+  justify-content: center;
+}
+
+.status-text {
+  width: 168px;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 21px;
+  text-align: center;
+  lines: 5;
+}
+
+.source-card {
+  min-height: 110px;
+}
+
+.review-text {
+  lines: -1;
+  text-align: left;
+}
+
+.script-name {
+  width: 168px;
+  color: #ffffff;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: bold;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.script-meta {
+  width: 168px;
+  color: rgba(255,255,255,0.65);
+  font-size: 14px;
+  line-height: 21px;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.code-card {
+  padding: 12px 10px;
+}
+
+.source {
+  flex-shrink: 0;
+  width: 168px;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 24.9px;
+  font-family: 'JSLabActive';
+  lines: -1;
+}
+
+.btn {
+  position: absolute;
+}
+
+.action { background-color:transparent; }
+
+.footer-spacer { width:100%; height:107px; flex-shrink:0; }

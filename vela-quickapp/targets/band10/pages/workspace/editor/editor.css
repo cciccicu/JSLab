@@ -1,0 +1,122 @@
+@import "../../../common/styles/band10-chrome.css";
+  @font-face {
+    font-family: 'JSLabActive';
+    src: url('/common/fonts/active.ttf');
+    font-weight: normal;
+    font-style: normal;
+  }
+  .page {
+    width: 212px;
+    height: 520px;
+    background-color: #000000;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .code {
+      color: #ffffff;
+    flex-shrink: 0;
+    }
+
+  .code-plain-text {
+    width: 100%;
+    flex-shrink: 0;
+    text-overflow: clip;
+  }
+
+  .code-lines {
+    width: 100%;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .code-line {
+    width: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .code-line-text {
+    width: 100%;
+    flex-shrink: 0;
+    text-overflow: clip;
+    lines: 1;
+  }
+
+  .rendering-status {
+    width: 188px;
+    height: 52px;
+    line-height: 52px;
+    color: rgba(255,255,255,0.6);
+    font-size: 14px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .code-top-spacer {
+    height: 108px;
+    flex-shrink: 0;
+  }
+
+  .code-document {
+    position: relative;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .code-cursor {
+    position: absolute;
+    background-color: #ffffff;
+  }
+
+  .code-selection { position:absolute; background-color:rgba(13,110,255,0.38); }
+
+  .code-bottom-spacer {
+    height: 98px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    position: absolute;
+  }
+
+  .disabled-icon {
+    background-color: #303030;
+    border-radius: 23px;
+  }
+
+  .selection-button { background-image:url('/common/images/null.png'); }
+  .selection-glyph { width:46px; height:46px; }
+  .selection-enabled { opacity:1; }
+  .selection-disabled { opacity:0.38; }
+  .selection-title { font-size:14px; }
+
+  .cursormove {
+    position: absolute;
+    left: 12px;
+    top: 331px;
+    width: 188px;
+    height: 52px;
+    border-radius: 16px;
+    background-color: #333;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .cursor-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .editor-menu-dismiss { position:absolute; left:0px; top:108px; width:212px; height:412px; background-color:rgba(0,0,0,0.58); }
+  .editor-menu-card { position:absolute; left:12px; top:112px; width:188px; height:280px; padding:8px 10px; border-radius:18px; background-color:#262626; flex-direction:column; overflow:hidden; }
+  .editor-menu-viewport, .editor-menu-scroll { width:168px; height:200px; flex-shrink:0; }
+  .editor-menu-scroll { flex-direction:column; }
+  .editor-menu-arrow { width:168px; height:32px; flex-shrink:0; justify-content:center; align-items:center; }
+  .editor-menu-arrow-icon { width:32px; height:32px; }
+  .editor-menu-item { width:168px; height:44px; line-height:44px; flex-shrink:0; border-bottom-width:2px; border-bottom-color:#3d3d3d; color:#ffffff; font-size:16px; font-weight:bold; text-align:left; padding-left:8px; }
+  .editor-menu-last { border-bottom-width:0px; }
+
+
+.scroll { position:absolute; top:0px; left:0px; height:520px; width:100%; flex-direction:column; padding:0px 8px; }

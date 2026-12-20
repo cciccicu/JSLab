@@ -24,11 +24,11 @@
       </div>
       <div class="field-card" @click="editField('tags')">
         <text class="field-label">{{replacingMarket ? '标签 · 保持不变' : '标签 · 可选'}}</text>
-        <text class="field-value">{{tags || '用逗号分隔，最多 12 个'}}</text>
+        <text class="field-value">{{tags || '用英文逗号分隔'}}</text>
       </div>
       <div class="field-card" @click="selectDevices">
         <text class="field-label">适配设备 · 必填 · 可多选</text>
-        <text class="field-value">{{devicesLabel || '点击选择 Pro / RW'}}</text>
+        <text class="field-value device-value">{{devicesLabel || '选择适配设备'}}</text>
       </div>
       <div class="note-card">
         <text class="note-text">{{replacingMarket ? '将替换当前市场脚本的源码，名称、说明和标签保持不变；审核通过后更新公开版本。' : '提交时读取本地脚本的当前源码。审核通过后，市场用户才能看到。'}}</text>
@@ -158,7 +158,7 @@ export default {
     if (this.busy || this.stage !== 'details') return;
     vibrate('short');
     this.$app.$def.openDialog('select', {
-      title: '适配设备', message: '选择已适配的设备，可多选', items: MARKET_DEVICES,
+      title: '适配设备', message: 'Pro 含手环 10 Pro，Band10 含手环 10 标准版和 NFC 版，RW 为红米手表。可多选。', items: MARKET_DEVICES,
       multiple: true, minSelected: 1, value: this.supportedDevices
     }, this).then(result => {
       if (!this.pageActive || result.action !== 'confirm') return;
@@ -195,8 +195,8 @@ export default {
       },
       tags: {
         title: '标签',
-        message: '用逗号分隔，最多 12 个，每个 40 字',
-        maxLength: 500,
+        message: '多个标签用英文逗号分隔',
+        maxLength: null,
         required: false
       }
     }[field];
@@ -226,10 +226,6 @@ export default {
     }
     if (!description) {
       showToast('请填写用途说明');
-      return;
-    }
-    if (tags.length > 12 || tags.some(tag => tag.length > 40)) {
-      showToast('最多 12 个标签，每个不超过 40 字');
       return;
     }
     this.busy = true;

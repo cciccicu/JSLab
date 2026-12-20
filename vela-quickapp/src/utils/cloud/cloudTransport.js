@@ -4,6 +4,7 @@ import device from '@system.device';
 import configManager from '../core/configManager.js';
 import { cleanDetail, createNativeError } from '../core/userError.js';
 import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';
+import { SCREEN } from '../core/screen.js';
 import manifest from '../../manifest.json';
 import { buildTelemetryQuery, flushPendingErrors, setTelemetryErrorSender } from './telemetry.js';
 
@@ -180,6 +181,7 @@ export function request(path, options) {
     const url = origin + path + separator +
       'jslabVersion=' + encodeURIComponent(manifest.versionName) +
       '&jslabVersionCode=' + encodeURIComponent(manifest.versionCode) +
+      '&jslabTarget=' + encodeURIComponent(SCREEN.id) +
       (telemetryQuery ? '&' + telemetryQuery : '');
     const onSuccess = (body) => {
       if (isOfficialOrigin && path.indexOf('/telemetry/') === -1) flushPendingErrors();

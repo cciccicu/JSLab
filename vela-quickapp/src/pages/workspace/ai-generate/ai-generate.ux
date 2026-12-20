@@ -135,7 +135,7 @@ export default {
       title: '脚本需求',
       message: '描述功能、输入和预期结果',
       value: this.prompt,
-      maxLength: 4000
+      maxLength: null
     }, this).then(result => {
       if (result.action === "confirm") {
         const value = result.value;

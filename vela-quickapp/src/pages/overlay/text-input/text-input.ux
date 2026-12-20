@@ -6,7 +6,7 @@
       <div class="input-field"><text class="input-value">{{displayValue}}</text></div>
       <div class="edit-actions">
         <text class="edit-key" @click="move(-1)">‹</text>
-        <text class="count">{{count}} / {{dialog.maxLength}}</text>
+        <text class="count">{{dialog.maxLength === null ? count : count + ' / ' + dialog.maxLength}}</text>
         <text class="edit-key" @click="move(1)">›</text>
         <text class="edit-key" @click="clear">清空</text>
       </div>
@@ -72,7 +72,7 @@ export default {
   onComplete(event) {
     const content=String(event && event.detail && event.detail.content || ''); if (!content) return;
     const b=buffers.get(this);
-    if (b.value.length+content.length > this.dialog.maxLength) { this.error='已达到最大长度'; return; }
+    if (this.dialog.maxLength !== null && b.value.length+content.length > this.dialog.maxLength) { this.error='已达到最大长度'; return; }
     b.value=b.value.slice(0,b.cursor)+content+b.value.slice(b.cursor); b.cursor+=content.length;
     this.error=''; this.refreshDisplay();
   },

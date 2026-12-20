@@ -1,0 +1,10 @@
+.network-shade {
+  position:absolute; left:0px; top:0px; width:212px; height:520px;
+  background-color:rgba(0,0,0,0.72); justify-content:center; align-items:center;
+}
+.network-dialog {
+  width:188px; min-height:110px; padding:14px 10px; background-color:#262626;
+  border-radius:16px; flex-direction:column; align-items:center; justify-content:center;
+}
+.network-dialog-title { width:168px; color:#ffffff; font-size:17px; line-height:24px; font-weight:bold; text-align:center; lines:2; }
+.network-dialog-detail { width:168px; margin-top:4px; color:rgba(255,255,255,0.72); font-size:14px; line-height:21px; text-align:center; lines:2; }

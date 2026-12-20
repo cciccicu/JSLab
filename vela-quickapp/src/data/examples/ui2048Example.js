@@ -137,34 +137,42 @@ function reset() {
   game.set(newGame());
 }
 
-// Coordinates are relative to this 324 x 156 control area.
-// The four arrows form a cross; utility actions occupy the bottom corners.
+const controlWidth = typeof ui.getWidth === 'function' ? Math.min(ui.getWidth(), 324) : 324;
+// 窄屏将新局、退出放在上箭头两侧，棋盘和方向键同屏显示。
+const compact = controlWidth < 300;
+const arrowWidth = compact ? Math.floor((controlWidth - 8) / 3) : Math.round(controlWidth * 80 / 324);
+const actionWidth = compact ? arrowWidth : Math.round(controlWidth * 100 / 324);
+const arrowCenter = Math.round((controlWidth - arrowWidth) / 2);
+const arrowLeft = compact ? 0 : Math.round(controlWidth * 36 / 324);
+const keyHeight = compact ? 48 : 50;
+const middleY = compact ? 52 : 53;
+const actionY = compact ? 0 : 106;
 const controls = ui.stack([
   ui.button('↑', () => move('up'), {
-    id: 'up', x: 122, y: 0, width: 80, height: 50, lines: 1,
+    id: 'up', x: arrowCenter, y: 0, width: arrowWidth, height: keyHeight, lines: 1,
     background: BUTTON_BACKGROUND, color: LIGHT_TEXT
   }),
   ui.button('←', () => move('left'), {
-    id: 'left', x: 36, y: 53, width: 80, height: 50, lines: 1,
+    id: 'left', x: arrowLeft, y: middleY, width: arrowWidth, height: keyHeight, lines: 1,
     background: BUTTON_BACKGROUND, color: LIGHT_TEXT
   }),
   ui.button('→', () => move('right'), {
-    id: 'right', x: 208, y: 53, width: 80, height: 50, lines: 1,
+    id: 'right', x: controlWidth - arrowLeft - arrowWidth, y: middleY, width: arrowWidth, height: keyHeight, lines: 1,
     background: BUTTON_BACKGROUND, color: LIGHT_TEXT
   }),
   ui.button('↓', () => move('down'), {
-    id: 'down', x: 122, y: 106, width: 80, height: 50, lines: 1,
+    id: 'down', x: arrowCenter, y: compact ? middleY : 106, width: arrowWidth, height: keyHeight, lines: 1,
     background: BUTTON_BACKGROUND, color: LIGHT_TEXT
   }),
   ui.button('新局', reset, {
-    id: 'reset', x: 0, y: 106, width: 100, height: 50, lines: 1,
+    id: 'reset', x: 0, y: actionY, width: actionWidth, height: keyHeight, size: compact ? 20 : 24, lines: 1,
     background: '#a47745', color: LIGHT_TEXT
   }),
   ui.button('退出', () => script.exit(), {
-    id: 'exit', x: 224, y: 106, width: 100, height: 50, lines: 1,
+    id: 'exit', x: controlWidth - actionWidth, y: actionY, width: actionWidth, height: keyHeight, size: compact ? 20 : 24, lines: 1,
     background: '#4d443b', color: LIGHT_TEXT
   })
-], { id: 'controls', height: 156 });
+], { id: 'controls' });
 
 ui.showHeader(false);
 ui.render(() => {
@@ -180,19 +188,21 @@ ui.render(() => {
   return ui.column([
     ui.text('2048　分数 ' + state.score, {
       id: 'score',
-      size: 27,
+      size: compact ? 20 : 27,
+      lineHeight: compact ? 24 : 32,
       lines: 1,
       color: LIGHT_TEXT
     }),
     ui.grid(cells, {
       id: 'board',
       columns: 4,
-      cellHeight: 50
+      gap: compact ? 4 : 6,
+      cellHeight: compact ? 44 : 50
     }),
     ui.text(state.message || '合并相同数字，得到 2048', {
       id: 'message',
-      size: 18,
-      lineHeight: 22,
+      size: compact ? 16 : 18,
+      lineHeight: compact ? 20 : 22,
       lines: 1,
       color: state.message === '游戏结束' ? '#f67c5f' : '#b9ada1',
       align: 'center'

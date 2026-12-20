@@ -1,0 +1,86 @@
+@import "../../common/styles/band10-chrome.css";
+@import "../../common/styles/network-loading.css";
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+  color: white;
+  text-align: center;
+}
+
+.btn {
+  position: absolute;
+}
+
+.list {
+  width: 212px;
+  height: 520px;
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  padding: 116px 12px 0px;
+}
+
+.item {
+  width: 100%;
+  height: 100px;
+  padding: 12px 10px;
+  margin-bottom: 8px;
+  background-color: #262626;
+  border-radius: 16px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.item2 {
+  background-color: #0D6EFF;
+}
+
+.empty-img {
+  position: absolute;
+  left: 66px;
+  top: 190px;
+  width: 80px;
+  height: 80px;
+}
+
+.empty-text {
+  position: absolute;
+  left: 0px;
+  top: 280px;
+  width: 212px;
+  line-height: 38px;
+  font-weight: bold;
+  font-size: 20.2px;
+  color: white;
+  text-align: center;
+}
+
+.error-state { left:12px; top:216px; width:188px; font-size:14px; line-height:22px; lines:6; text-overflow:ellipsis; }
+
+.itemtext {
+  font-size: 18px;
+  line-height: 26px;
+  width: 100%;
+  font-weight: bold;
+  color: white;
+  text-overflow: ellipsis;
+  lines: 1;
+}
+
+.itemmeta {
+  width: 100%;
+  font-size: 14px;
+  line-height: 21px;
+  color: rgba(255,255,255,0.6);
+  text-overflow: ellipsis;
+  lines: 1;
+}
+
+.disabled-icon {
+  background-color: #303030;
+  border-radius: 23px;
+}
+
+.footer-spacer { width:100%; height:107px; flex-shrink:0; }
+.footer-spacer-selected { height:98px; }

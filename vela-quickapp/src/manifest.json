@@ -1,8 +1,8 @@
 {
   "package": "icu.ccicc.jslab",
   "name": "JSLab",
-  "versionName": "2.1.0",
-  "versionCode": 2100,
+  "versionName": "2.1.1",
+  "versionCode": 2110,
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
   "deviceTypeList": [

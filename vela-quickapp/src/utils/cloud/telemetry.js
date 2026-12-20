@@ -1,7 +1,6 @@
 import device from '@system.device';
 import configManager from '../core/configManager.js';
 import { IS_COMMUNITY_EDITION } from '../core/buildConfig.js';
-import { SCREEN } from '../core/screen.js';
 import manifest from '../../manifest.json';
 
 const MAX_SESSION_REPORTS = 5;
@@ -118,7 +117,6 @@ export function buildTelemetryQuery(runtimeContext) {
           : ''],
         ['tLang', cleanField([info.language, info.region].filter(Boolean).join('-'), 24)],
         ['tEdition', IS_COMMUNITY_EDITION ? 'community' : 'full'],
-        ['tTarget', SCREEN && SCREEN.width >= 400 ? 'rw' : 'pro'],
         ['tTransport', cleanField(ctx.transport, 16)],
         ['tPaired', ctx.paired ? '1' : '0'],
         ['tHl', configManager.getCached('editor.highlight.enabled', true) ? '1' : '0']
@@ -179,7 +177,6 @@ export function reportInternalError(category, error, context) {
         jslabVersion: cleanField(manifest.versionName, 24),
         jslabVersionCode: Number(manifest.versionCode) || 0,
         edition: IS_COMMUNITY_EDITION ? 'community' : 'full',
-        target: SCREEN && SCREEN.width >= 400 ? 'rw' : 'pro',
         model: cleanField(info.model || info.product, 48),
         osVersion: cleanField(info.osVersionName, 32),
         category: cat,

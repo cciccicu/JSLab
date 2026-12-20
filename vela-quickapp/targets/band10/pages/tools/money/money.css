@@ -1,0 +1,82 @@
+@import "../../../common/styles/band10-chrome.css";
+
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+  overflow: hidden;
+}
+
+.scroll-container {
+  position: absolute;
+  left: 0;
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  padding: 116px 12px 78px;
+  top: 0px;
+}
+
+.item {
+  width: 100%;
+  height: 222px;
+  padding: 12px 10px;
+  margin-bottom: 8px;
+  background-color: #262626;
+  border-radius: 16px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.item-small {
+  height: 104px;
+}
+
+.item-wechat {
+  background-color: #1aad19;
+}
+
+.item-alipay {
+  background-color: #1677ff;
+}
+
+.itemtext {
+  font-size: 18px;
+  line-height:26px;
+  width: 100%;
+  font-weight: bold;
+  color: white;
+  text-overflow: ellipsis;
+  lines: 1;
+}
+
+.itemtext2 {
+  font-size: 15px;
+  line-height:24px;
+  width: 100%;
+  font-weight: bold;
+  color: white;
+  text-overflow: ellipsis;
+  lines: 1;
+}
+
+.item-content {
+  height: 100%;
+  flex:1;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.btn {
+  position: absolute;
+}
+
+.donation-qrcode{
+  width: 156px;
+  height: 156px;
+  margin-top: 6px;
+  color: #000000;
+  background-color: #ffffff;
+}

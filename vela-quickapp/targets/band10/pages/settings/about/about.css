@@ -1,0 +1,65 @@
+@import "../../../common/styles/band10-chrome.css";
+  .page {
+    width: 212px;
+    height: 520px;
+    background-color: #000000;
+    overflow: hidden;
+  }
+  .scroll { position: absolute; left: 0px; top: 0px; width: 212px; height: 520px; flex-direction: column; padding: 116px 12px 78px; }
+  .app-card {
+    width: 188px;
+    height: 94px;
+    padding: 12px 10px;
+    margin-bottom: 8px;
+    border-radius: 16px;
+    background-color: #262626;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .app-text-group {
+    width: 106px;
+    margin-left: 10px;
+    flex-direction: column;
+  }
+  .app-name {
+    width: 106px;
+    font-size: 18px;
+    line-height: 26px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .app-version {
+    width: 106px;
+    margin-top: 4.3px;
+    font-size: 14px;
+    line-height: 21px;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .logo {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .section-title { width: 188px; margin: 10.8px 0px 4.3px; font-size: 14px; line-height: 21px; font-weight: bold; color: rgba(255,255,255,0.6); flex-shrink: 0; }
+  .info-card { width: 188px; min-height: 84px; padding: 12px 10px; margin-bottom: 8px; border-radius: 16px; background-color: #262626; flex-direction: column; flex-shrink: 0; justify-content: center; }
+  .card-title { width: 168px; font-size: 17px; line-height: 26px; font-weight: bold; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .card-description { width: 168px; margin-top: 3.3px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.6); lines: -1; }
+  .resource-card { min-height: 112px; }
+  .resource-text { width: 168px; font-size: 14px; line-height: 21px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+  .qrcode-card {
+    width: 188px;
+    height: 216px;
+    padding: 14px 10px;
+    margin-bottom: 8px;
+    background-color: #262626;
+    border-radius: 16px;
+    align-items: center;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .centered { text-align: center; }
+  .feedback-qrcode { width: 152px; height: 152px; margin-top: 8px; color: #000000; background-color: #ffffff; }
+  .license-card { width: 188px; min-height: 94px; padding: 12px 10px; margin: 2.2px 0px 17.3px; border-radius: 16px; background-color: #262626; flex-direction: column; flex-shrink: 0; align-items: center; justify-content: center; }
+  .license-text { width: 168px; font-size: 14px; line-height: 21px; color: rgba(255,255,255,0.65); text-align: center; }
+  .joke-text { width: 168px; margin-top: 7.6px; font-size: 18px; line-height: 26px; font-weight: bold; color: #ff5b5b; text-align: center; }

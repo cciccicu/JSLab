@@ -128,13 +128,14 @@ ui.render(() => [
   {
     label: '布局与二维码',
     content: `const count = ui.signal(0);
+const compact = typeof ui.getWidth === 'function' && ui.getWidth() < 300;
 // 不变的组件可在渲染函数外构造。
 const qr = ui.qrcode('https://ccicc.icu', { id: 'site-qr', size: 160 });
 ui.setTitle('布局示例');
 ui.render(() => ui.column([
   ui.row([
-    ui.text('访问官网', { width: 140, lines: 1, bold: true }),
-    ui.text('次数 ' + count.get(), { lines: 1, align: 'right', color: '#9cdcfe' })
+    ui.text('访问官网', { width: compact ? 80 : 140, size: compact ? 20 : 24, lines: 1, bold: true }),
+    ui.text('次数 ' + count.get(), { size: compact ? 18 : 24, lines: 1, align: 'right', color: '#9cdcfe' })
   ], { gap: 8 }),
   ui.column([qr], { align: 'center' }),
   ui.row([

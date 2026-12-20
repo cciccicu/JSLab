@@ -1,0 +1,74 @@
+@import "../../../../common/styles/band10-chrome.css";
+
+.page {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+  overflow: hidden;
+}
+
+.scroll {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+  padding: 116px 12px 78px;
+  flex-direction: column;
+}
+
+.item {
+  width: 188px;
+  height: 90px;
+  margin-bottom: 8px;
+  padding: 12px 10px;
+  background-color: #262626;
+  border-radius: 16px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.item-content {
+  height: 100%;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0px;
+}
+
+.item-title {
+  width: 100%;
+  height: 26px;
+  line-height: 26px;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: bold;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.item-description {
+  width: 100%;
+  height: 22px;
+  line-height: 22px;
+  color: rgba(255,255,255,0.6);
+  font-size: 15.1px;
+  font-weight: bold;
+  lines: 1;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+
+.setting-switch {
+  width: 44px;
+  height: 30px;
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+.enter-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}

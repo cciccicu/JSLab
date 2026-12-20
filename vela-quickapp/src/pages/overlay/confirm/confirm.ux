@@ -4,10 +4,10 @@
       <text class="message">{{dialog.message}}</text>
       <div class="footer-spacer"></div>
     </scroll>
-    <div class="actions {{dialog.secondaryText ? 'actions-three' : ''}} {{dialog.type === 'alert' ? 'actions-single' : ''}}">
-      <div if="{{dialog.type !== 'alert'}}" class="action {{dialog.secondaryText ? 'action-compact' : ''}}" @click="onCancel"><text class="action-text {{dialog.secondaryText ? 'action-text-compact' : ''}}">{{dialog.cancelText}}</text></div>
-      <div if="{{dialog.secondaryText}}" class="action action-compact" @click="onSecondary"><text class="action-text action-text-compact">{{dialog.secondaryText}}</text></div>
-      <div class="action primary {{dialog.secondaryText ? 'action-compact' : ''}}" @click="onConfirm"><text class="action-text {{dialog.secondaryText ? 'action-text-compact' : ''}}">{{dialog.confirmText}}</text></div>
+    <div class="actions footer-arc-group {{dialog.secondaryText ? 'actions-three' : ''}} {{dialog.type === 'alert' ? 'actions-single' : ''}}">
+      <div if="{{dialog.type !== 'alert'}}" class="action footer-arc-button {{dialog.secondaryText ? 'action-compact dialog-arc-three-first' : 'dialog-arc-two-first'}}" @click="onCancel"><text class="action-text {{dialog.secondaryText ? 'action-text-compact' : ''}}">{{dialog.cancelText}}</text></div>
+      <div if="{{dialog.secondaryText}}" class="action action-compact footer-arc-button dialog-arc-three-second" @click="onSecondary"><text class="action-text action-text-compact">{{dialog.secondaryText}}</text></div>
+      <div class="action primary footer-arc-button {{dialog.secondaryText ? 'action-compact dialog-arc-three-third' : dialog.type === 'alert' ? 'dialog-arc-single' : 'dialog-arc-two-second'}}" @click="onConfirm"><text class="action-text {{dialog.secondaryText ? 'action-text-compact' : ''}}">{{dialog.confirmText}}</text></div>
     </div>
     <img static src="/common/images/hd.png" class="topbar-bg" />
     <text class="time-text">{{nowTime}}</text>

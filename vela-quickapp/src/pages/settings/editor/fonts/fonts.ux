@@ -33,7 +33,7 @@
     <img static src="/common/images/hd.png" class="topbar" />
     <text class="time">{{nowTime}}</text>
     <text class="title">字体</text>
-    <img static src="/common/images/back.png" class="btn" @click="goBack" />
+    <img static src="/common/images/back.png" class="btn back-button" @click="goBack" />
   </div>
 </template>
 
