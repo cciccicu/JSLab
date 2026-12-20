@@ -129,6 +129,7 @@ JSLab/
 ├── .vscode/               # 可共享的 VS Code 多项目工作区
 ├── README.md              # 项目首页
 ├── AGENTS.md              # AI 开发协作约定
+├── CLAUDE.md              # Claude 专用项目维护者指令
 └── LICENSE                # 项目代码许可证
 ```
 
