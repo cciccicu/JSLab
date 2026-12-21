@@ -3,21 +3,29 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-test('script file operations reject parent paths while preserving ordinary file names and callbacks', async () => {
+test('path notices block suspicious paths only when enabled', async () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/utils/runtime/scriptFileAccess.js'));
   const { createScriptFileAccess } = await import('data:text/javascript;base64,' + source.toString('base64'));
-  const calls = [];
-  const files = createScriptFileAccess({
-    readText: options => calls.push(options.uri),
-    copy: () => assert.fail('blocked copy reached the native module')
-  }, () => calls.push('warn'));
-  files.readText({ uri: 'internal://files/notes..txt' });
-  await new Promise(resolve => files.copy({
-    srcUri: 'internal://files/note.txt', dstUri: 'internal://cache/test/../note.txt',
-    fail: (_message, code) => calls.push(code),
-    complete: resolve
-  }));
-  assert.deepEqual(calls, ['internal://files/notes..txt', 'warn', 202]);
+  for (const enabled of [true, false]) {
+    const calls = [];
+    const files = createScriptFileAccess({
+      readText: options => calls.push(options.uri),
+      copy: options => {
+        calls.push(options.dstUri);
+        options.fail('native error', 202);
+        options.complete();
+      }
+    }, enabled ? () => calls.push('notice') : undefined);
+    files.readText({ uri: 'internal://files/notes..txt' });
+    await new Promise(resolve => files.copy({
+      srcUri: 'internal://files/note.txt', dstUri: 'internal://cache/test/../note.txt',
+      fail: (message, code) => calls.push(message, code),
+      complete: resolve
+    }));
+    assert.deepEqual(calls, enabled
+      ? ['internal://files/notes..txt', 'notice', '已阻止高风险文件访问', 202]
+      : ['internal://files/notes..txt', 'internal://cache/test/../note.txt', 'native error', 202]);
+  }
 });
 
 test('native file imports trigger the high risk warning and local require functions still work', async () => {

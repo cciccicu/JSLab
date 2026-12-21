@@ -57,7 +57,7 @@ async function loadRunnerFixture(code) {
   const values=[createUiSession,createUiPublisher,() => ({system:{capture(value){captured=value;}},script:{},dialog:{}}),createConsoleBuffer,formatError,
     () => ({scrollTo(options){scrolls.push(options);}}),(_page,callback)=>Promise.resolve().then(callback),()=>'00:00',()=>{},()=>{},()=>1,()=>{},()=>1,()=>{},()=>{},()=>{},()=>{},()=>false,()=>{},()=>{}];
   const page=new Function(...names,'SCREEN','file','requireScriptModule',script)(...values,SCREEN,createMemoryFiles(),requireScriptModule);
-  Object.assign(page,page.private,{$app:{$def:{runnerSource:{name:'review.js',code},deliverDialog:()=>false,cancelOwnedDialog:()=>{},closeOwnedDialog:()=>false}}});
+  Object.assign(page,page.private,{$app:{$def:{runnerSource:{name:'review.js',code},getConfigManager:()=>({getCached:(_key,value)=>value}),deliverDialog:()=>false,cancelOwnedDialog:()=>{},closeOwnedDialog:()=>false}}});
   page.onInit();return {page,captured,scrolls};
 }
 module.exports.loadRunnerFixture=loadRunnerFixture;

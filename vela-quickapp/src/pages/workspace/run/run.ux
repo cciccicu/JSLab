@@ -114,7 +114,9 @@ export default {
     this.updateTime();
     this.pageTitle=state.start.name.slice(0,80);
     const warnFileAccess = () => this.warnFileAccess();
-    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this, warnFileAccess,
+    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this,
+      warnPath: this.$app.$def.getConfigManager().getCached('security.filePathNotice', true) !== false
+        ? () => this.reportError(new Error('检测到异常文件路径，可能存在风险，已拦截本次访问。若仍要尝试，请在设置中关闭「安全防护提示」。')) : undefined,
       isActive:() => state.active && !state.navigating && !state.pending && !this.securityWarning,
       reload:() => this.reload(), exit:() => this.navigate('exit') });
     try {

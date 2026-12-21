@@ -122,7 +122,7 @@ export default {
     this.updateTime();
     this.pageTitle=state.start.appName.slice(0,80);
     const warnFileAccess = () => this.warnFileAccess();
-    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this, warnFileAccess,
+    const runtime=createScriptRuntimeApi(this.$app.$def, { name:state.start.name, owner:this,
       isActive:() => state.active && !state.navigating && !state.pending && !this.securityWarning,
       reload:() => this.reload(), exit:() => this.navigate('exit') });
     try {

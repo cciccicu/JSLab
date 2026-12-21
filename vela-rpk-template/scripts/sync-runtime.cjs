@@ -41,6 +41,9 @@ change("header:value => { if (state.header === value)", "header:value => { value
 change("state.logs = createConsoleBuffer(() => this.queueLogs());", `state.logs = createConsoleBuffer(() => this.queueLogs());
     if (start.options.disableConsole) Object.keys(state.logs.console).forEach(key => { state.logs.console[key]=() => {}; });
     this.showTopBar=state.header; this.contentTopPadding=state.header ? SCREEN.header : SCREEN.topInset;`);
+change(`      warnPath: this.$app.$def.getConfigManager().getCached('security.filePathNotice', true) !== false
+        ? () => this.reportError(new Error('检测到异常文件路径，可能存在风险，已拦截本次访问。若仍要尝试，请在设置中关闭「安全防护提示」。')) : undefined,
+`, '');
 run = run.replaceAll('state.start.name.slice(0,80)', 'state.start.appName.slice(0,80)');
 change('state.session.setVisible(false); this.view=\'console\'; this.showTopBar=true;', "state.session.setVisible(false); this.view='console'; this.showTopBar=!state.start.options.hideTopBar;");
 change("else back();", "else app.terminate();");

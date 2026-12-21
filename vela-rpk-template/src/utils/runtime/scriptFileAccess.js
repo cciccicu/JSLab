@@ -11,7 +11,7 @@ function hasParentSegment(uri) {
   catch (_) { return false; }
 }
 
-export function createScriptFileAccess(file, warn) {
+export function createScriptFileAccess(file, warnPath) {
   const files = {};
   function add(method, paths) {
     if (typeof file[method] !== 'function') return;
@@ -21,9 +21,9 @@ export function createScriptFileAccess(file, warn) {
       for (const path of paths) {
         if (!(path in request)) request[path] = options[path];
       }
-      if (!paths.some(path => hasParentSegment(request[path]))) return file[method](request);
-      warn();
-      // Match the native error callback shape and completion order.
+      if (!warnPath || !paths.some(path => hasParentSegment(request[path]))) return file[method](request);
+      warnPath();
+      // Preserve the file API's asynchronous failure and completion order.
       setTimeout(() => {
         try { if (typeof request.fail === 'function') request.fail(blockedMessage, 202); }
         finally { if (typeof request.complete === 'function') request.complete(); }

@@ -49,7 +49,7 @@ export function createScriptRuntimeApi(appDefinition, options) {
     dialog: createScriptDialogApi(appDefinition, isActive, options.owner),
     system: {
       device,
-      files: createScriptFileAccess(file, options.warnFileAccess),
+      files: createScriptFileAccess(file, options.warnPath),
       http: {
         request: reqOptions => (
           appDefinition && typeof appDefinition.requestScriptHttp === 'function'
